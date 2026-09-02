@@ -7,6 +7,16 @@ import {
   type Weekday,
 } from '../domain/day-targets';
 import {
+  createEmptyBodyProfile,
+  createEmptyBodyProgressState,
+  isTargetDirection,
+  normalizeBodyProgressEntries,
+  type BodyProfile,
+  type BodyProgressEntry,
+  type BodyProgressState,
+  type BodyProgressSyncStatus,
+} from '../domain/body-progress';
+import {
   normalizeMealPlanGenerationMeta,
   type MealPlanGenerationMeta,
 } from '../domain/meal-plan-targets';
@@ -26,6 +36,11 @@ export type PersistedSlice = {
   dayTypeTemplates: DayTypeTemplate[];
   weeklySchedule: WeeklySchedule;
   dailyTargetOverrides: DailyNutritionTarget[];
+  bodyProfile: BodyProfile;
+  bodyProgressEntries: BodyProgressEntry[];
+  bodyProgressOwnerUserId: string | null;
+  bodyProgressSyncStatus: BodyProgressSyncStatus;
+  bodyProgressLastSyncedAt: string | null;
 };
 
 export function normalizeMealPlanGenerationMetaField(
@@ -142,6 +157,54 @@ export function normalizeDayTargetsFields(
           .map(normalizeOverride)
           .filter((o): o is DailyNutritionTarget => o != null)
       : empty.dailyTargetOverrides,
+  };
+}
+
+function normalizeBodyProfile(raw: unknown): BodyProfile {
+  const empty = createEmptyBodyProfile();
+  if (!raw || typeof raw !== 'object') return empty;
+  const p = raw as Partial<BodyProfile>;
+  const heightCm =
+    p.heightCm == null || p.heightCm === undefined
+      ? null
+      : typeof p.heightCm === 'number' && Number.isFinite(p.heightCm)
+        ? p.heightCm
+        : null;
+  const targetWeightKg =
+    p.targetWeightKg == null || p.targetWeightKg === undefined
+      ? null
+      : typeof p.targetWeightKg === 'number' && Number.isFinite(p.targetWeightKg)
+        ? p.targetWeightKg
+        : null;
+  return {
+    heightCm,
+    targetWeightKg,
+    targetDirection: isTargetDirection(p.targetDirection)
+      ? p.targetDirection
+      : empty.targetDirection,
+  };
+}
+
+export function normalizeBodyProgressFields(
+  partial: Partial<PersistedSlice> | null | undefined,
+): BodyProgressState {
+  const empty = createEmptyBodyProgressState();
+  const status = partial?.bodyProgressSyncStatus;
+  return {
+    bodyProfile: normalizeBodyProfile(partial?.bodyProfile),
+    bodyProgressEntries: normalizeBodyProgressEntries(partial?.bodyProgressEntries),
+    bodyProgressOwnerUserId:
+      typeof partial?.bodyProgressOwnerUserId === 'string'
+        ? partial.bodyProgressOwnerUserId
+        : null,
+    bodyProgressSyncStatus:
+      status === 'idle' || status === 'syncing' || status === 'ok' || status === 'error'
+        ? status
+        : empty.bodyProgressSyncStatus,
+    bodyProgressLastSyncedAt:
+      typeof partial?.bodyProgressLastSyncedAt === 'string'
+        ? partial.bodyProgressLastSyncedAt
+        : null,
   };
 }
 
@@ -263,6 +326,7 @@ export function mergePersistedSlice(local: PersistedSlice, cloud: PersistedSlice
       local.mealPlanGenerationMeta ?? cloud.mealPlanGenerationMeta ?? null,
     selectedHistoryDate: cloud.selectedHistoryDate || local.selectedHistoryDate,
     ...dayTargets,
+    ...normalizeBodyProgressFields(local),
   };
 }
 
@@ -278,11 +342,17 @@ export function mergeWithLegacyCloudSync(
     | 'weeklySchedule'
     | 'dailyTargetOverrides'
     | 'mealPlanGenerationMeta'
+    | 'bodyProfile'
+    | 'bodyProgressEntries'
+    | 'bodyProgressOwnerUserId'
+    | 'bodyProgressSyncStatus'
+    | 'bodyProgressLastSyncedAt'
   >,
 ): PersistedSlice {
   return mergePersistedSlice(local, {
     ...cloudWithoutDayTargets,
     ...createEmptyDayTargetsState(),
+    ...createEmptyBodyProgressState(),
     mealPlanGenerationMeta: null,
   });
 }

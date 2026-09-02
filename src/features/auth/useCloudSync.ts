@@ -1,6 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { shouldResetDayTargetsOnUserChange } from '../../domain/day-targets';
+import {
+  shouldKeepLocalBodyAfterCloudPull,
+  shouldResetBodyProgressOnAuthChange,
+} from '../../domain/body-progress';
 import { useAuth } from './useAuth';
+import { pullBodyProgressSlice } from '../../services/supabase/bodyProgress';
 import { pushToCloud, syncWithCloud } from '../../services/supabase/sync';
 import { useAppStore, useStoreHydrated } from '../../store/useAppStore';
 
@@ -23,7 +28,48 @@ export function useCloudSync() {
         // Snapshot de geração também é device-local — limpar na troca de conta.
         useAppStore.getState().setMealPlanGenerationMeta(null);
       }
+      const bodyState = useAppStore.getState();
+      if (
+        shouldResetBodyProgressOnAuthChange({
+          previousAuthUserId: lastUserRef.current,
+          nextAuthUserId: user.id,
+          persistedOwnerUserId: bodyState.bodyProgressOwnerUserId,
+          entries: bodyState.bodyProgressEntries,
+          profile: bodyState.bodyProfile,
+        })
+      ) {
+        useAppStore.getState().resetBodyProgressState();
+      }
       lastUserRef.current = user.id;
+      useAppStore.getState().setBodyProgressOwnerUserId(user.id);
+      useAppStore.getState().setBodyProgressSyncStatus('syncing');
+      pullBodyProgressSlice(user.id)
+        .then((result) => {
+          if (!result.ok) {
+            useAppStore.getState().setBodyProgressSyncStatus('error');
+            return;
+          }
+          const local = useAppStore.getState();
+          if (
+            shouldKeepLocalBodyAfterCloudPull({
+              syncStatus: local.bodyProgressSyncStatus,
+              localEntriesCount: local.bodyProgressEntries.length,
+              cloudEntriesCount: result.entries.length,
+            })
+          ) {
+            useAppStore.getState().setBodyProgressOwnerUserId(user.id);
+            useAppStore.getState().setBodyProgressSyncStatus('error');
+            return;
+          }
+          useAppStore.getState().setBodyProfile(result.profile);
+          useAppStore.getState().setBodyProgressEntries(result.entries);
+          useAppStore.getState().setBodyProgressOwnerUserId(user.id);
+          useAppStore.getState().setBodyProgressSyncStatus('ok');
+          useAppStore.getState().setBodyProgressLastSyncedAt(new Date().toISOString());
+        })
+        .catch(() => {
+          useAppStore.getState().setBodyProgressSyncStatus('error');
+        });
       syncWithCloud(user.id).catch(() => undefined);
     }
   }, [hydrated, configured, isSignedIn, user]);
