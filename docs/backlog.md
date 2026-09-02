@@ -38,5 +38,6 @@ Itens fora do escopo das sprints em curso. Não implementar automaticamente.
 
 ### Notas
 
-- Day targets: na troca de conta, `shouldResetDayTargetsOnUserChange` limpa templates/agenda/overrides locais (mitigação 2A).
-- Correção ampla de logout/isolamento exige GO separado e não deve entrar no Sprint 2B.
+- Day targets: na troca de conta, `shouldResetDayTargetsOnUserChange` limpa templates/agenda/overrides locais (mitigação 2A). Cold start (`previousUserId === null`) **não** limpa — residual conhecido.
+- Sprint 3 isola o slice corporal (incluindo cold start por `ownerUserId` / `entry.userId`). **Não** resolve BL-002 para meals/perfil/compras.
+- Correção ampla de logout/isolamento exige GO separado.

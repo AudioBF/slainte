@@ -2,7 +2,7 @@
 
 ## Escopo
 
-Dieta e `generate-meal-plan` passam a aceitar **metas diferentes por dia** quando ambas as flags estão ON. Edge local é retrocompatível (V1 + V2). **Não publicar** Edge neste sprint; flags permanecem OFF.
+**Não publicar** Edge neste sprint; flags permanecem OFF **no default do código**. Production LIVE (2026-09-02): Edge v8 publicada; `DAY_TARGETS` + `MULTI_TARGET` + `EDGE` ON. Ver `docs/sprint-2-closure.md`.
 
 ## Feature flags
 

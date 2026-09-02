@@ -1,8 +1,9 @@
 # Plano técnico — Sprint 2 (Tipos de dia e metas dinâmicas)
 
-**Status:** Sprint **2A** e **2B concluídos** na branch `feature/sprint-2b-schedule-ui`. 2C não iniciado.  
-**Base de código:** `origin/master` @ `1d063a1` + UI `/schedule`  
-**Roadmap:** Tipos de dia e metas dinâmicas  
+**Status:** **Concluído LIVE** (2A + 2B + 2C + 2C.3). Encerramento: `docs/sprint-2-closure.md`.  
+**Produção:** `origin/master` @ `8613587` · checkpoint `stable-post-sprint-2c3-live`  
+**Flags Production:** `EXPO_PUBLIC_USE_DAY_TARGETS=true`, `EXPO_PUBLIC_USE_MULTI_TARGET_MEAL_PLAN=true`, `EXPO_PUBLIC_USE_EDGE_MEAL_PLAN=true`  
+**Edge:** `generate-meal-plan` v8  
 **Dependência:** Sprint 1 concluído (domínio `nutrition-targets` + defaults Atwater)
 
 ### Persistência (estado atual — 2A/2B)
