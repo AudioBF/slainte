@@ -54,6 +54,8 @@ test.describe('Sprint 2C.3 — ambas ON', () => {
     await expect(page.getByRole('heading', { name: /Compras/i })).toBeVisible();
 
     await openDiet(page);
+    await page.getByText(/Dia da semana/i).click();
+    await page.getByText(/Segunda-feira/i).click();
     await expect(page.getByText(/Omelete de legumes|Bowl de frango/i).first()).toBeVisible({
       timeout: 10_000,
     });
