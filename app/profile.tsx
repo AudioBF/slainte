@@ -29,6 +29,7 @@ import {
   validateMacroCalorieConsistency,
 } from '../src/domain/nutrition-targets';
 import { DEFAULT_DAILY_GOALS, type ProfileGoal } from '../src/features/profile';
+import { BodyProfileSection } from '../src/features/body-progress/components/BodyProfileSection';
 import { env } from '../src/lib/env';
 import { useAppStore } from '../src/store/useAppStore';
 import type { MacroGoals } from '../src/types';
@@ -563,6 +564,8 @@ export default function ProfileScreen() {
             <Text style={styles.scheduleLinkChevron}>›</Text>
           </Pressable>
         </Section>
+
+        {env.useBodyProgress ? <BodyProfileSection /> : null}
 
         <Section title="Preferências alimentares">
           <Card flat style={styles.profileCard}>

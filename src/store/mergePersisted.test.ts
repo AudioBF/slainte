@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createEmptyBodyProgressState } from '../domain/body-progress';
 import {
   createEmptyDayTargetsState,
   createPersonalDayTargetSeed,
@@ -9,6 +10,7 @@ import {
   mergeDayTargets,
   mergePersistedSlice,
   mergeWithLegacyCloudSync,
+  normalizeBodyProgressFields,
   normalizeDayTargetsFields,
   type PersistedSlice,
 } from './mergePersisted';
@@ -26,6 +28,7 @@ function baseSlice(overrides: Partial<PersistedSlice> = {}): PersistedSlice {
     dayTypeTemplates: [],
     weeklySchedule: { entries: [] },
     dailyTargetOverrides: [],
+    ...createEmptyBodyProgressState(),
     ...overrides,
   };
 }
@@ -219,5 +222,41 @@ describe('createEmptyDayTargetsState (resetDayTargets payload)', () => {
     expect(afterReset.dayTypeTemplates).toEqual([]);
     expect(afterReset.loggedMeals).toHaveLength(1);
     expect(afterReset.profile.dailyGoals.calories).toBe(2222);
+  });
+});
+
+describe('normalizeBodyProgressFields', () => {
+  it('legado sem slice corporal → defaults seguros', () => {
+    const normalized = normalizeBodyProgressFields({});
+    expect(normalized.bodyProgressEntries).toEqual([]);
+    expect(normalized.bodyProfile.heightCm).toBeNull();
+    expect(normalized.bodyProgressOwnerUserId).toBeNull();
+  });
+
+  it('merge de user_sync antigo preserva entries locais', () => {
+    const local = baseSlice({
+      bodyProgressEntries: [
+        {
+          id: 'e1',
+          userId: 'user-a',
+          dateISO: '2026-08-01',
+          weightKg: 80,
+          createdAt: '2026-08-01T08:00:00.000Z',
+          updatedAt: '2026-08-01T08:00:00.000Z',
+        },
+      ],
+      bodyProgressOwnerUserId: 'user-a',
+    });
+    const merged = mergeWithLegacyCloudSync(local, {
+      profile: local.profile,
+      loggedMeals: local.loggedMeals,
+      plannedMeals: local.plannedMeals,
+      recipes: local.recipes,
+      shopping: local.shopping,
+      mealPlanSummary: local.mealPlanSummary,
+      selectedHistoryDate: local.selectedHistoryDate,
+    });
+    expect(merged.bodyProgressEntries).toHaveLength(1);
+    expect(merged.bodyProgressOwnerUserId).toBe('user-a');
   });
 });

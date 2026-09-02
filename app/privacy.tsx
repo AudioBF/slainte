@@ -10,17 +10,17 @@ const SECTIONS = [
   {
     title: 'O que coletamos',
     body:
-      'Nome, foto de perfil, metas nutricionais, restrições alimentares, refeições registradas, fotos de pratos que você envia para análise, cardápios e listas de compras.',
+      'Nome, foto de perfil, metas nutricionais, restrições alimentares, refeições registradas, fotos de pratos que você envia para análise, cardápios e listas de compras. Quando a evolução corporal está ativa: altura, peso-alvo, direção do objetivo, peso, medidas (ex.: cintura) e o histórico desses registros.',
   },
   {
     title: 'Como usamos',
     body:
-      'Para calcular macros, gerar cardápios personalizados e sincronizar seus dados entre dispositivos quando você entra com conta. Fotos são enviadas ao Google Gemini apenas para estimar nutrientes — não são usadas para treinar modelos públicos.',
+      'Para calcular macros, gerar cardápios personalizados, mostrar a tua evolução corporal e sincronizar os dados entre dispositivos quando você entra com conta. Peso, medidas e fotos de progresso nunca são enviados ao Google Gemini. Fotos de pratos são enviadas ao Gemini apenas para estimar nutrientes — não são usadas para treinar modelos públicos.',
   },
   {
     title: 'Onde ficam os dados',
     body:
-      'Localmente no seu dispositivo (navegador ou app) e, se você criar conta, na nuvem Supabase vinculada ao seu e-mail. Cada usuário vê apenas os próprios dados.',
+      'Localmente no seu dispositivo (navegador ou app) e, se você criar conta, na nuvem Supabase vinculada ao seu e-mail. Cada usuário vê apenas os próprios dados (incluindo o histórico corporal).',
   },
   {
     title: 'Aviso de saúde',
@@ -49,7 +49,7 @@ export default function PrivacyScreen() {
       ))}
 
       <Text style={[typography.caption, styles.updated]}>
-        Última atualização: junho de 2026 · Sláinte
+        Última atualização: setembro de 2026 · Sláinte
       </Text>
 
       <Button label="Voltar" onPress={() => router.back()} variant="outline" style={styles.back} />

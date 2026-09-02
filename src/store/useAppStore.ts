@@ -11,6 +11,12 @@ import {
   type WeeklyScheduleEntry,
   type Weekday,
 } from '../domain/day-targets';
+import {
+  createEmptyBodyProgressState,
+  type BodyProfile,
+  type BodyProgressEntry,
+  type BodyProgressSyncStatus,
+} from '../domain/body-progress';
 import { DEFAULT_DAILY_GOALS, createDefaultAccount, type UserAccount } from '../features/profile/types';
 import { APP } from '../constants/app';
 import { createId } from '../lib/id';
@@ -25,6 +31,7 @@ import {
   ShoppingItem,
 } from '../types';
 import {
+  normalizeBodyProgressFields,
   normalizeDayTargetsFields,
   normalizeMealPlanGenerationMetaField,
   type PersistedSlice,
@@ -110,6 +117,15 @@ type AppState = PersistedSlice & {
   removeWeeklyScheduleEntry: (weekday: Weekday) => void;
   setDailyTargetOverrides: (overrides: DailyNutritionTarget[]) => void;
   resetDayTargets: () => void;
+  setBodyProfile: (profile: BodyProfile) => void;
+  setBodyProgressEntries: (entries: BodyProgressEntry[]) => void;
+  addBodyProgressEntry: (entry: BodyProgressEntry) => { ok: true } | { ok: false; reason: 'duplicate_date'; existing: BodyProgressEntry };
+  updateBodyProgressEntry: (entry: BodyProgressEntry) => void;
+  removeBodyProgressEntry: (id: string) => void;
+  setBodyProgressSyncStatus: (status: BodyProgressSyncStatus) => void;
+  setBodyProgressLastSyncedAt: (iso: string | null) => void;
+  setBodyProgressOwnerUserId: (userId: string | null) => void;
+  resetBodyProgressState: () => void;
   getTodayActual: () => MacroTotals;
   getTodayPlanned: () => MacroTotals;
   getWeekComparison: () => { planned: MacroTotals; actual: MacroTotals };
@@ -124,6 +140,7 @@ export const useAppStore = create<AppState>()(
       shopping: [],
       recipes: [],
       ...createEmptyDayTargetsState(),
+      ...createEmptyBodyProgressState(),
       markets: mockMarkets,
       photoDraft: null,
       selectedDietDay: todayDayIndex(),
@@ -254,6 +271,7 @@ export const useAppStore = create<AppState>()(
         set({
           ...slice,
           ...normalizeDayTargetsFields(slice),
+          ...normalizeBodyProgressFields(slice),
           mealPlanGenerationMeta: normalizeMealPlanGenerationMetaField(
             slice.mealPlanGenerationMeta,
           ),
@@ -311,6 +329,32 @@ export const useAppStore = create<AppState>()(
       setDailyTargetOverrides: (overrides) => set({ dailyTargetOverrides: overrides }),
 
       resetDayTargets: () => set(createEmptyDayTargetsState()),
+
+      setBodyProfile: (profile) => set({ bodyProfile: profile }),
+      setBodyProgressEntries: (entries) => set({ bodyProgressEntries: entries }),
+      addBodyProgressEntry: (entry) => {
+        const existing = get().bodyProgressEntries.find((e) => e.dateISO === entry.dateISO);
+        if (existing && existing.id !== entry.id) {
+          return { ok: false as const, reason: 'duplicate_date' as const, existing };
+        }
+        set((s) => {
+          const without = s.bodyProgressEntries.filter((e) => e.id !== entry.id && e.dateISO !== entry.dateISO);
+          return { bodyProgressEntries: [...without, entry] };
+        });
+        return { ok: true as const };
+      },
+      updateBodyProgressEntry: (entry) =>
+        set((s) => ({
+          bodyProgressEntries: s.bodyProgressEntries.map((e) => (e.id === entry.id ? entry : e)),
+        })),
+      removeBodyProgressEntry: (id) =>
+        set((s) => ({
+          bodyProgressEntries: s.bodyProgressEntries.filter((e) => e.id !== id),
+        })),
+      setBodyProgressSyncStatus: (status) => set({ bodyProgressSyncStatus: status }),
+      setBodyProgressLastSyncedAt: (iso) => set({ bodyProgressLastSyncedAt: iso }),
+      setBodyProgressOwnerUserId: (userId) => set({ bodyProgressOwnerUserId: userId }),
+      resetBodyProgressState: () => set(createEmptyBodyProgressState()),
 
       setSelectedDietDay: (day) => set({ selectedDietDay: day }),
       setViewMode: (mode) => set({ viewMode: mode }),
@@ -475,6 +519,7 @@ export const useAppStore = create<AppState>()(
           profile,
           selectedHistoryDate: state.selectedHistoryDate ?? todayISO(),
           ...normalizeDayTargetsFields(state),
+          ...normalizeBodyProgressFields(state),
           mealPlanGenerationMeta: normalizeMealPlanGenerationMetaField(
             state.mealPlanGenerationMeta,
           ),
@@ -486,6 +531,7 @@ export const useAppStore = create<AppState>()(
           ...current,
           ...state,
           ...normalizeDayTargetsFields(state),
+          ...normalizeBodyProgressFields(state),
           mealPlanGenerationMeta: normalizeMealPlanGenerationMetaField(
             state.mealPlanGenerationMeta,
           ),
@@ -504,6 +550,11 @@ export const useAppStore = create<AppState>()(
         dayTypeTemplates: s.dayTypeTemplates,
         weeklySchedule: s.weeklySchedule,
         dailyTargetOverrides: s.dailyTargetOverrides,
+        bodyProfile: s.bodyProfile,
+        bodyProgressEntries: s.bodyProgressEntries,
+        bodyProgressOwnerUserId: s.bodyProgressOwnerUserId,
+        bodyProgressSyncStatus: s.bodyProgressSyncStatus,
+        bodyProgressLastSyncedAt: s.bodyProgressLastSyncedAt,
       }),
     },
   ),
@@ -534,5 +585,10 @@ export function getPersistedSlice(state: AppState): PersistedSlice {
     dayTypeTemplates: state.dayTypeTemplates,
     weeklySchedule: state.weeklySchedule,
     dailyTargetOverrides: state.dailyTargetOverrides,
+    bodyProfile: state.bodyProfile,
+    bodyProgressEntries: state.bodyProgressEntries,
+    bodyProgressOwnerUserId: state.bodyProgressOwnerUserId,
+    bodyProgressSyncStatus: state.bodyProgressSyncStatus,
+    bodyProgressLastSyncedAt: state.bodyProgressLastSyncedAt,
   };
 }

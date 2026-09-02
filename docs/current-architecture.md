@@ -1,13 +1,14 @@
-# Sláinte — Arquitetura atual (Sprint 0 → baseline pós–Sprint 1)
+# Sláinte — Arquitetura atual
 
 **Data (auditoria inicial):** 2026-07-29  
-**Atualização:** 2026-08-01 — Sprint 1 concluído em produção (`dd71b78`).  
+**Atualização:** 2026-09-02 — Sprint 2 concluído LIVE (`8613587`, `stable-post-sprint-2c3-live`).  
 **Escopo original:** auditoria somente leitura.  
 **Roadmap:** *Sláinte — Roadmap de Evolução Corporal e Nutrição Adaptativa*
 
-**Encerramento Sprint 1:** ver `docs/sprint-1-closure.md`.  
-**Plano Sprint 2:** ver `docs/sprint-2-plan.md`.  
-**Backlog residual:** ver `docs/backlog.md`.
+**Encerramento Sprint 1:** `docs/sprint-1-closure.md`.  
+**Encerramento Sprint 2:** `docs/sprint-2-closure.md`.  
+**Plano Sprint 2 (histórico):** `docs/sprint-2-plan.md`.  
+**Backlog residual:** `docs/backlog.md`.
 
 ---
 
@@ -20,7 +21,7 @@ O Sláinte é um app Expo 56 / React Native / TypeScript com:
 - **Cloud:** Supabase Auth + 2 tabelas (perfil + blob JSON de sync)
 - **IA:** Gemini via Edge Functions (e fallback client para meal plan)
 
-O produto cobre bem **planejar → executar** (dieta, foto, compras). Ainda não cobre **medir → interpretar → ajustar** (evolução corporal, metas por dia, recomendação).
+O produto cobre **planejar → executar** (dieta, foto, compras) e **metas por tipo de dia** (Sprint 2 LIVE). Evolução corporal (medir → histórico → tendência) é o Sprint 3.
 
 ---
 
@@ -34,7 +35,8 @@ O produto cobre bem **planejar → executar** (dieta, foto, compras). Ainda não
 | `/(tabs)/shopping` | `app/(tabs)/shopping.tsx` | Lista de compras |
 | `/(tabs)/markets` | `app/(tabs)/markets.tsx` | Atalhos de mercados (Dublin) |
 | `/onboarding` | `app/onboarding.tsx` | Setup inicial (3 passos) |
-| `/profile` | `app/profile.tsx` | Perfil, metas, restrições |
+| `/profile` | `app/profile.tsx` | Perfil, metas, restrições, agenda |
+| `/schedule` | `app/schedule.tsx` | Tipos de dia e agenda semanal (modal) |
 | `/account` | `app/account.tsx` | Conta / auth |
 | `/privacy` | `app/privacy.tsx` | Privacidade |
 | `/meal-detail/[id]` | `app/meal-detail/[id].tsx` | Editar refeição logada |
@@ -193,17 +195,20 @@ Contador usa `plannedMealId` (`isPlannedMealLoggedToday`). Foto pela aba Refeiç
 | Flag | Efeito |
 |------|--------|
 | `EXPO_PUBLIC_AI_MOCK` | Mock de IA (default on se não `'false'`) |
-| `EXPO_PUBLIC_USE_EDGE_MEAL_PLAN` | Meal plan via Edge |
+| `EXPO_PUBLIC_USE_EDGE_MEAL_PLAN` | Meal plan via Edge (Production ON) |
+| `EXPO_PUBLIC_USE_MACRO_CONSISTENCY` | Gate de save inconsistente (Production OFF) |
+| `EXPO_PUBLIC_USE_DAY_TARGETS` | Hoje/Semana por meta efetiva (Production ON) |
+| `EXPO_PUBLIC_USE_MULTI_TARGET_MEAL_PLAN` | Dieta V2 multi-meta; efetivo só com DAY ON (Production ON) |
 | `EXPO_PUBLIC_SUPABASE_*` | Sync + auth Edge |
 | `EXPO_PUBLIC_GEMINI_API_KEY` | Fallback client meal-plan |
 
-Flags do roadmap (`USE_DYNAMIC_TARGETS`, `USE_BODY_PROGRESS`, etc.) **ainda não existem**.
+`EXPO_PUBLIC_USE_BODY_PROGRESS` é o flag do Sprint 3 (default OFF).
 
 ---
 
 ## 11. Testes atuais
 
-Sem Jest/Vitest/`*.test.ts`. Apenas scripts de smoke em `scripts/` (Gemini, meal-plan, shopping, recipe).
+Vitest em `src/domain/**` e selectors. E2E Playwright isolado: `test:e2e:sprint1`, `sprint2b`, `sprint2c`, `sprint2c3`. Scripts de smoke em `scripts/` (Gemini, meal-plan V2 local, shopping, recipe).
 
 ---
 

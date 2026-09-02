@@ -23,7 +23,12 @@
  * - Multi-target efetivo = useDayTargets && useMultiTargetMealPlan.
  * - Ambos ON: Dieta gera cardápio V2 com metas por dia (exige Edge, exceto mock/E2E).
  * - Caso contrário: Dieta permanece V1 mono-meta.
+ *
+ * EXPO_PUBLIC_USE_BODY_PROGRESS (default OFF — só ON com "true"):
+ * - ON: Perfil mostra Evolução corporal e rota /progress.
+ * - OFF: UI anterior; dados cloud podem existir sem exposição.
  */
+import { parseBodyProgressFlag } from '../domain/body-progress';
 import { parseDayTargetsFlag } from '../domain/day-targets';
 import {
   isMultiTargetMealPlanEnabled,
@@ -31,6 +36,7 @@ import {
 } from '../domain/meal-plan-targets';
 import { parseMacroConsistencyFlag } from './parseMacroConsistencyFlag';
 
+export { parseBodyProgressFlag } from '../domain/body-progress';
 export { parseMacroConsistencyFlag } from './parseMacroConsistencyFlag';
 export { parseDayTargetsFlag } from '../domain/day-targets';
 export {
@@ -49,6 +55,7 @@ export const env = {
   useMultiTargetMealPlan: parseMultiTargetMealPlanFlag(
     process.env.EXPO_PUBLIC_USE_MULTI_TARGET_MEAL_PLAN,
   ),
+  useBodyProgress: parseBodyProgressFlag(process.env.EXPO_PUBLIC_USE_BODY_PROGRESS),
   supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
   supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '',
   isDev: __DEV__,
