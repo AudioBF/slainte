@@ -9,6 +9,9 @@ create table if not exists public.profiles (
   restrictions text not null default '',
   daily_goals jsonb not null default '{"calories":2100,"protein":140,"carbs":220,"fat":65}'::jsonb,
   onboarding_complete boolean not null default false,
+  height_cm numeric(5, 2),
+  target_weight_kg numeric(6, 2),
+  target_direction text check (target_direction is null or target_direction in ('lose', 'gain', 'maintain', 'recompose')),
   updated_at timestamptz not null default now()
 );
 
@@ -43,6 +46,44 @@ create policy "user_sync_insert_own" on public.user_sync
 
 create policy "user_sync_update_own" on public.user_sync
   for update using (auth.uid() = user_id);
+
+create table if not exists public.body_progress_entries (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  date_iso date not null,
+  weight_kg numeric(6, 2) not null,
+  waist_cm numeric(5, 1),
+  chest_cm numeric(5, 1),
+  hips_cm numeric(5, 1),
+  arm_cm numeric(5, 1),
+  thigh_cm numeric(5, 1),
+  notes text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (user_id, date_iso)
+);
+
+create index if not exists body_progress_entries_user_date_idx
+  on public.body_progress_entries (user_id, date_iso desc);
+
+create index if not exists body_progress_entries_user_updated_idx
+  on public.body_progress_entries (user_id, updated_at desc);
+
+alter table public.body_progress_entries enable row level security;
+
+create policy "body_entries_select_own" on public.body_progress_entries
+  for select using (auth.uid() = user_id);
+
+create policy "body_entries_insert_own" on public.body_progress_entries
+  for insert with check (auth.uid() = user_id);
+
+create policy "body_entries_update_own" on public.body_progress_entries
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create policy "body_entries_delete_own" on public.body_progress_entries
+  for delete using (auth.uid() = user_id);
+
+grant select, insert, update, delete on public.body_progress_entries to authenticated;
 
 -- Opcional: criar perfil automaticamente no signup
 create or replace function public.handle_new_user()
