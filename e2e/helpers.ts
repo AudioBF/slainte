@@ -2,7 +2,10 @@ import { expect, type Page, type Request } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const STORAGE_KEY = '@slainte/app-state/v1';
+/** R2 account-scoped guest namespace (unsigned E2E runs as guest). */
+export const STORAGE_KEY = '@slainte/app-state/v2/guest';
+/** Legacy BL-002 key — kept for migration/quarantine tests only. */
+export const LEGACY_STORAGE_KEY = '@slainte/app-state/v1';
 export const ARTIFACTS = path.join('artifacts', 'qa-sprint-1');
 
 export const LEGACY_GOALS = {
@@ -70,6 +73,17 @@ export function createSeedState(profile: SeedProfile = {}) {
       mealPlanSummary: null,
       mealPlanGenerationMeta: null,
       selectedHistoryDate: now.slice(0, 10),
+      accountOwnerKind: 'guest',
+      accountOwnerUserId: null,
+      bodyProgressOwnerUserId: null,
+      bodyProgressEntries: [],
+      bodyProfile: {
+        heightCm: null,
+        targetWeightKg: null,
+        targetDirection: 'maintain',
+      },
+      bodyProgressSyncStatus: 'idle',
+      bodyProgressLastSyncedAt: null,
     },
     version: 2,
   };
@@ -85,19 +99,28 @@ export async function seedAppState(page: Page, profile: SeedProfile = {}) {
   );
 }
 
-export async function installNetworkGuards(page: Page) {
+export async function installNetworkGuards(page: Page, options?: { allowLocalSupabase?: boolean }) {
   const blockedAttempts: string[] = [];
   const otherRemote: string[] = [];
+  const allowLocalSupabase = options?.allowLocalSupabase === true;
 
   await page.route('**/*', async (route) => {
     const url = route.request().url();
+    let host = '';
+    try {
+      host = new URL(url).hostname.toLowerCase();
+    } catch {
+      host = '';
+    }
+    const isLocalHost =
+      host === '127.0.0.1' || host === 'localhost' || host === '::1' || host === '[::1]';
     const isLocal =
-      url.startsWith('http://127.0.0.1') ||
-      url.startsWith('http://localhost') ||
+      isLocalHost ||
       url.startsWith('data:') ||
       url.startsWith('blob:');
 
-    if (!isLocal && BLOCKED_HOST_PARTS.some((part) => url.includes(part))) {
+    // Always refuse hosted Supabase / Gemini — even if somehow mixed into local runs.
+    if (BLOCKED_HOST_PARTS.some((part) => url.includes(part))) {
       blockedAttempts.push(url);
       await route.abort();
       return;
@@ -105,6 +128,12 @@ export async function installNetworkGuards(page: Page) {
 
     if (!isLocal && /^https?:\/\//i.test(url)) {
       otherRemote.push(url);
+      if (allowLocalSupabase) {
+        // Real-auth suite may only talk to allowlisted local hosts; abort other remotes.
+        blockedAttempts.push(url);
+        await route.abort();
+        return;
+      }
     }
 
     await route.continue();
@@ -117,6 +146,78 @@ export async function installNetworkGuards(page: Page) {
       expect(blockedAttempts, blockedAttempts.join('\n')).toEqual([]);
     },
   };
+}
+
+export function userStorageKey(userId: string) {
+  return `@slainte/app-state/v2/user/${userId}`;
+}
+
+export async function readStorageJson(page: Page, key: string) {
+  return page.evaluate((k) => {
+    const raw = window.localStorage.getItem(k);
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return raw;
+    }
+  }, key);
+}
+
+export async function signInViaAccountUi(
+  page: Page,
+  email: string,
+  password: string,
+) {
+  await page.goto('/account', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: /Conta/i })).toBeVisible({
+    timeout: 20_000,
+  });
+  // Prefer sign-in mode
+  const enterBtn = page.getByRole('button', { name: /^Entrar$/i }).first();
+  if (await enterBtn.isVisible().catch(() => false)) {
+    await enterBtn.click();
+  }
+  await page.getByPlaceholder('voce@email.com').fill(email);
+  await page.getByPlaceholder('Mínimo 6 caracteres').fill(password);
+  await page.getByRole('button', { name: /^Entrar$/i }).last().click();
+  await expect(page.getByText(email)).toBeVisible({ timeout: 30_000 });
+}
+
+export async function signOutViaAccountUi(page: Page) {
+  // Prefer in-app navigation to avoid full reload races with auth hydration.
+  const sair = page.getByRole('button', { name: /^Sair$/i });
+  if (!(await sair.isVisible().catch(() => false))) {
+    await page.goto('/account', { waitUntil: 'domcontentloaded' });
+  }
+  await expect(page.getByRole('button', { name: /^Sair$/i })).toBeVisible({
+    timeout: 20_000,
+  });
+  await page.getByRole('button', { name: /^Sair$/i }).click();
+  // After logout the guest namespace may open onboarding (empty) or the Conta form.
+  await expect(
+    page
+      .getByPlaceholder('voce@email.com')
+      .or(page.getByText(/Configure seu perfil/i))
+      .first(),
+  ).toBeVisible({ timeout: 20_000 });
+}
+
+/** Soft navigate via SPA when possible; falls back to goto. */
+export async function softGoto(page: Page, path: string) {
+  const handled = await page.evaluate((target) => {
+    try {
+      // Expo Router / RN web often keeps history API.
+      window.history.pushState({}, '', target);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      return true;
+    } catch {
+      return false;
+    }
+  }, path);
+  if (!handled) {
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+  }
 }
 
 export function attachConsoleGuards(page: Page) {
@@ -139,8 +240,12 @@ export function attachConsoleGuards(page: Page) {
   });
   page.on('requestfailed', (req: Request) => {
     const url = req.url();
+    const reason = req.failure()?.errorText ?? 'unknown';
+    // Navigations commonly abort in-flight font/auth requests — not app errors.
+    if (/ERR_ABORTED/i.test(reason)) return;
+    if (/\.(ttf|woff2?|otf)(\?|$)/i.test(url)) return;
     if (url.startsWith('http://127.0.0.1') || url.startsWith('http://localhost')) {
-      errors.push(`requestfailed local: ${url} — ${req.failure()?.errorText ?? 'unknown'}`);
+      errors.push(`requestfailed local: ${url} — ${reason}`);
     }
   });
 

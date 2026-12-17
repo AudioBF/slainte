@@ -7,14 +7,19 @@ import {
   ShoppingIcon,
   TodayIcon,
 } from '../../src/components/TabIcons';
+import { isAccountSessionReady, subscribeAccountSession } from '../../src/features/auth';
 import { useAppStore, useStoreHydrated } from '../../src/store/useAppStore';
 import { colors } from '../../src/theme/colors';
+import { useEffect, useState } from 'react';
 
 export default function TabLayout() {
   const hydrated = useStoreHydrated();
+  const [accountReady, setAccountReady] = useState(isAccountSessionReady());
   const onboardingComplete = useAppStore((s) => s.profile.onboardingComplete);
 
-  if (!hydrated) {
+  useEffect(() => subscribeAccountSession(() => setAccountReady(isAccountSessionReady())), []);
+
+  if (!hydrated || !accountReady) {
     return (
       <View style={styles.loading}>
         <ActivityIndicator color={colors.forest} size="large" />

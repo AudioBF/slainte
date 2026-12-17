@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -31,12 +30,14 @@ import {
   ShoppingItem,
 } from '../types';
 import {
+  normalizeAccountOwnershipFields,
   normalizeBodyProgressFields,
   normalizeDayTargetsFields,
   normalizeMealPlanGenerationMetaField,
   type PersistedSlice,
 } from './mergePersisted';
 import type { MealPlanGenerationMeta } from '../domain/meal-plan-targets';
+import { createScopedPersistStorage } from '../services/storage/scopedPersistStorage';
 import {
   selectTodayActual,
   selectTodayPlanned,
@@ -141,6 +142,8 @@ export const useAppStore = create<AppState>()(
       recipes: [],
       ...createEmptyDayTargetsState(),
       ...createEmptyBodyProgressState(),
+      accountOwnerKind: null,
+      accountOwnerUserId: null,
       markets: mockMarkets,
       photoDraft: null,
       selectedDietDay: todayDayIndex(),
@@ -499,10 +502,10 @@ export const useAppStore = create<AppState>()(
       getWeekComparison: () => selectWeekComparison(get().loggedMeals, get().plannedMeals),
     }),
     {
-      name: STORAGE_KEYS.appState,
-      storage: createJSONStorage(() => AsyncStorage),
+      name: STORAGE_KEYS.appStateActive,
+      storage: createJSONStorage(() => createScopedPersistStorage()),
       version: APP.storageVersion,
-      // storageVersion permanece 2: campos day-targets são aditivos.
+      // storageVersion permanece 2: campos day-targets / ownership são aditivos.
       // Normalização defensiva via merge (mesmo version) + migrate (se version mudar).
       migrate: (persisted, _version) => {
         const state = persisted as Partial<PersistedSlice & { profile?: Partial<UserAccount> }>;
@@ -520,6 +523,7 @@ export const useAppStore = create<AppState>()(
           selectedHistoryDate: state.selectedHistoryDate ?? todayISO(),
           ...normalizeDayTargetsFields(state),
           ...normalizeBodyProgressFields(state),
+          ...normalizeAccountOwnershipFields(state),
           mealPlanGenerationMeta: normalizeMealPlanGenerationMetaField(
             state.mealPlanGenerationMeta,
           ),
@@ -532,6 +536,7 @@ export const useAppStore = create<AppState>()(
           ...state,
           ...normalizeDayTargetsFields(state),
           ...normalizeBodyProgressFields(state),
+          ...normalizeAccountOwnershipFields(state),
           mealPlanGenerationMeta: normalizeMealPlanGenerationMetaField(
             state.mealPlanGenerationMeta,
           ),
@@ -555,6 +560,8 @@ export const useAppStore = create<AppState>()(
         bodyProgressOwnerUserId: s.bodyProgressOwnerUserId,
         bodyProgressSyncStatus: s.bodyProgressSyncStatus,
         bodyProgressLastSyncedAt: s.bodyProgressLastSyncedAt,
+        accountOwnerKind: s.accountOwnerKind,
+        accountOwnerUserId: s.accountOwnerUserId,
       }),
     },
   ),
@@ -590,5 +597,7 @@ export function getPersistedSlice(state: AppState): PersistedSlice {
     bodyProgressOwnerUserId: state.bodyProgressOwnerUserId,
     bodyProgressSyncStatus: state.bodyProgressSyncStatus,
     bodyProgressLastSyncedAt: state.bodyProgressLastSyncedAt,
+    accountOwnerKind: state.accountOwnerKind,
+    accountOwnerUserId: state.accountOwnerUserId,
   };
 }

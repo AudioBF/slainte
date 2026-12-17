@@ -8,6 +8,8 @@ import {
 /**
  * Isolamento do slice corporal na troca de conta, incluindo cold start.
  * Não depende só de `lastUserRef` (que é null após restart).
+ *
+ * R2: entradas sem userId ou fatia sem dono com payload privado falham fechado.
  */
 export function shouldResetBodyProgressOnAuthChange(input: {
   previousAuthUserId: string | null;
@@ -25,15 +27,12 @@ export function shouldResetBodyProgressOnAuthChange(input: {
   }
   if (previousAuthUserId && previousAuthUserId !== nextAuthUserId) return true;
 
-  // Cold start: perfil corporal sem dono não pode ser atribuído com segurança.
-  // Entries da própria conta (userId === next) devem sobreviver à reidratação.
-  if (
-    !persistedOwnerUserId &&
-    previousAuthUserId == null &&
-    entries.length === 0 &&
-    !isBodyProfileEmpty(profile)
-  ) {
-    return true;
+  // Cold start / unknown ownership: private body payload without a matching owner
+  // must not be attributed to the next account.
+  const hasPrivateBody = entries.length > 0 || !isBodyProfileEmpty(profile);
+  if (hasPrivateBody) {
+    if (!persistedOwnerUserId) return true;
+    if (entries.some((entry) => !entry.userId)) return true;
   }
 
   return false;

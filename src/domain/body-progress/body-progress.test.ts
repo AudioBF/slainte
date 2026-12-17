@@ -332,7 +332,7 @@ describe('shouldResetBodyProgressOnAuthChange', () => {
     ).toBe(true);
   });
 
-  it('cold start sem owner, entries da própria conta → não resetar', () => {
+  it('cold start sem owner, mesmo com entries da própria conta → resetar (fail closed R2)', () => {
     expect(
       shouldResetBodyProgressOnAuthChange({
         previousAuthUserId: null,
@@ -341,7 +341,19 @@ describe('shouldResetBodyProgressOnAuthChange', () => {
         entries: [entry({ dateISO: '2026-08-01', weightKg: 80, userId: 'b' })],
         profile: empty,
       }),
-    ).toBe(false);
+    ).toBe(true);
+  });
+
+  it('cold start com entries sem userId → resetar', () => {
+    expect(
+      shouldResetBodyProgressOnAuthChange({
+        previousAuthUserId: null,
+        nextAuthUserId: 'b',
+        persistedOwnerUserId: 'b',
+        entries: [entry({ dateISO: '2026-08-01', weightKg: 80, userId: '' })],
+        profile: empty,
+      }),
+    ).toBe(true);
   });
 
   it('cold start sem owner, só perfil preenchido → resetar', () => {

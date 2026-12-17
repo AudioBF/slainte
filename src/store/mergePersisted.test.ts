@@ -29,6 +29,8 @@ function baseSlice(overrides: Partial<PersistedSlice> = {}): PersistedSlice {
     weeklySchedule: { entries: [] },
     dailyTargetOverrides: [],
     ...createEmptyBodyProgressState(),
+    accountOwnerKind: null,
+    accountOwnerUserId: null,
     ...overrides,
   };
 }

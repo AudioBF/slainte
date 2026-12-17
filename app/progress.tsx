@@ -26,7 +26,11 @@ import { BodyEntryFormModal } from '../src/features/body-progress/components/Bod
 import { TrendChartNumeric } from '../src/features/body-progress/components/TrendChartNumeric';
 import { formatCivilDate, formatCm, formatDeltaKg, formatKg } from '../src/features/body-progress/format';
 import { ConfirmSheet } from '../src/features/schedule/components/ConfirmSheet';
-import { useAuth } from '../src/features/auth';
+import {
+  captureAccountSyncContext,
+  isAccountSyncContextValid,
+  useAuth,
+} from '../src/features/auth';
 import { env } from '../src/lib/env';
 import { createUuid } from '../src/lib/id';
 import { deleteBodyProgressEntry, upsertBodyProgressEntry } from '../src/services/supabase/bodyProgress';
@@ -103,10 +107,18 @@ export default function ProgressScreen() {
       showToast('Registro guardado neste dispositivo.', 'success');
       return true;
     }
+    const syncCtx = captureAccountSyncContext(cloudUserId);
+    if (!syncCtx) {
+      showToast('Sessão inválida para sincronizar.', 'error');
+      return true;
+    }
     setBusy(true);
     setSyncStatus('syncing');
     const result = await upsertBodyProgressEntry(cloudUserId, entry);
     setBusy(false);
+    if (!isAccountSyncContextValid(syncCtx)) {
+      return true;
+    }
     if (!result.ok) {
       setSyncStatus('error');
       showToast(result.error, 'error');
@@ -175,10 +187,18 @@ export default function ProgressScreen() {
       showToast('Registro removido.', 'success');
       return;
     }
+    const syncCtx = captureAccountSyncContext(cloudUserId);
+    if (!syncCtx) {
+      showToast('Sessão inválida para sincronizar.', 'error');
+      return;
+    }
     setBusy(true);
     setSyncStatus('syncing');
     const result = await deleteBodyProgressEntry(cloudUserId, id);
     setBusy(false);
+    if (!isAccountSyncContextValid(syncCtx)) {
+      return;
+    }
     if (!result.ok) {
       setSyncStatus('error');
       showToast(result.error, 'error');

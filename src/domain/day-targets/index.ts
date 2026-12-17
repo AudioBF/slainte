@@ -48,4 +48,5 @@ export {
 } from './syncStatus';
 export {
   shouldResetDayTargetsOnUserChange,
+  shouldResetDayTargetsOnAuthChange,
 } from './userBoundary';

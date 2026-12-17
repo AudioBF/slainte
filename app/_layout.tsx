@@ -12,7 +12,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ErrorBoundary } from '../src/components/ErrorBoundary';
 import { ToastProvider } from '../src/components/ToastProvider';
-import { CloudSyncProvider } from '../src/features/auth';
+import { AccountSessionProvider, CloudSyncProvider } from '../src/features/auth';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -36,18 +36,20 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <ToastProvider>
           <StatusBar style="dark" />
-          <CloudSyncProvider />
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="onboarding" />
-            <Stack.Screen name="profile" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="schedule" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="progress" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="account" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="privacy" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="meal-detail/[id]" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="recipe/[id]" options={{ presentation: 'modal' }} />
-          </Stack>
+          <AccountSessionProvider>
+            <CloudSyncProvider />
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="onboarding" />
+              <Stack.Screen name="profile" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="schedule" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="progress" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="account" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="privacy" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="meal-detail/[id]" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="recipe/[id]" options={{ presentation: 'modal' }} />
+            </Stack>
+          </AccountSessionProvider>
         </ToastProvider>
       </SafeAreaProvider>
     </ErrorBoundary>

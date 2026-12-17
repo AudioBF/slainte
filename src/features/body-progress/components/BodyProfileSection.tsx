@@ -12,7 +12,11 @@ import {
   validateBodyProfile,
   type TargetDirection,
 } from '../../../domain/body-progress';
-import { useAuth } from '../../auth';
+import {
+  captureAccountSyncContext,
+  isAccountSyncContextValid,
+  useAuth,
+} from '../../auth';
 import { pushBodyProfile } from '../../../services/supabase/bodyProgress';
 import { useAppStore } from '../../../store/useAppStore';
 import { colors } from '../../../theme/colors';
@@ -69,10 +73,18 @@ export function BodyProfileSection() {
       showToast('Perfil corporal guardado neste dispositivo.', 'success');
       return;
     }
+    const syncCtx = captureAccountSyncContext(userId);
+    if (!syncCtx) {
+      showToast('Sessão inválida para sincronizar.', 'error');
+      return;
+    }
     setBusy(true);
     setSyncStatus('syncing');
     const result = await pushBodyProfile(userId, next);
     setBusy(false);
+    if (!isAccountSyncContextValid(syncCtx)) {
+      return;
+    }
     if (!result.ok) {
       setSyncStatus('error');
       showToast(result.error, 'error');

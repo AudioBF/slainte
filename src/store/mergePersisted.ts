@@ -41,6 +41,9 @@ export type PersistedSlice = {
   bodyProgressOwnerUserId: string | null;
   bodyProgressSyncStatus: BodyProgressSyncStatus;
   bodyProgressLastSyncedAt: string | null;
+  /** R2 ownership stamp — guest | user | null (legacy / empty). */
+  accountOwnerKind: 'guest' | 'user' | null;
+  accountOwnerUserId: string | null;
 };
 
 export function normalizeMealPlanGenerationMetaField(
@@ -208,6 +211,17 @@ export function normalizeBodyProgressFields(
   };
 }
 
+export function normalizeAccountOwnershipFields(
+  partial: Partial<PersistedSlice> | null | undefined,
+): Pick<PersistedSlice, 'accountOwnerKind' | 'accountOwnerUserId'> {
+  const kind = partial?.accountOwnerKind;
+  return {
+    accountOwnerKind: kind === 'guest' || kind === 'user' ? kind : null,
+    accountOwnerUserId:
+      typeof partial?.accountOwnerUserId === 'string' ? partial.accountOwnerUserId : null,
+  };
+}
+
 export function mergeProfile(local: UserAccount, cloud: UserAccount): UserAccount {
   const cloudName = cloud.displayName?.trim() ?? '';
   const localName = local.displayName?.trim() ?? '';
@@ -327,6 +341,8 @@ export function mergePersistedSlice(local: PersistedSlice, cloud: PersistedSlice
     selectedHistoryDate: cloud.selectedHistoryDate || local.selectedHistoryDate,
     ...dayTargets,
     ...normalizeBodyProgressFields(local),
+    // Ownership stamps are local-only — never taken from cloud blobs.
+    ...normalizeAccountOwnershipFields(local),
   };
 }
 
@@ -347,6 +363,8 @@ export function mergeWithLegacyCloudSync(
     | 'bodyProgressOwnerUserId'
     | 'bodyProgressSyncStatus'
     | 'bodyProgressLastSyncedAt'
+    | 'accountOwnerKind'
+    | 'accountOwnerUserId'
   >,
 ): PersistedSlice {
   return mergePersistedSlice(local, {
@@ -354,5 +372,7 @@ export function mergeWithLegacyCloudSync(
     ...createEmptyDayTargetsState(),
     ...createEmptyBodyProgressState(),
     mealPlanGenerationMeta: null,
+    accountOwnerKind: null,
+    accountOwnerUserId: null,
   });
 }
