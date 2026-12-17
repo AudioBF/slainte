@@ -106,10 +106,10 @@ function exportIsolated(env) {
     throw new Error(`${outDir} has AI mock disabled — aborting`);
   }
   const localNeedle = env.EXPO_PUBLIC_SUPABASE_URL.replace(/\/$/, '');
-  if (!bundle.includes(localNeedle) && !bundle.includes('127.0.0.1:54321')) {
+  if (!bundle.includes(localNeedle) && !/127\.0\.0\.1:\d+/.test(bundle)) {
     throw new Error(`${outDir} does not embed local Supabase URL — aborting`);
   }
-  if (!/supabaseUrl:"http:\/\/127\.0\.0\.1:54321"/.test(bundle)) {
+  if (!/supabaseUrl:"http:\/\/127\.0\.0\.1:\d+"/.test(bundle)) {
     throw new Error(`${outDir} supabaseUrl is not the local allowlisted host — aborting`);
   }
   writeFileSync(

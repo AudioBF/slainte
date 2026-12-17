@@ -250,4 +250,73 @@ describe('sync ownership + epoch guards', () => {
     expect(useAppStore.getState().profile.onboardingComplete).toBe(true);
     expect(useAppStore.getState().loggedMeals[0]?.name).toBe('SYNTH-A');
   });
+
+  it('allows intentional empty onboarded state to push (not treated as empty shell)', async () => {
+    setAccountSessionContext(
+      withPhase(
+        withOwner(createInitialSessionContext(), { kind: 'user', userId: 'user-a' }, 'account_ready'),
+        'account_ready',
+      ),
+    );
+    // Legitimate user cleared meals after onboarding — must remain pushable.
+    useAppStore.setState({
+      profile: {
+        ...createDefaultAccount(),
+        id: 'user-a',
+        displayName: 'R22 Account A',
+        onboardingComplete: true,
+        updatedAt: '2099-06-01T00:00:00.000Z',
+      },
+      loggedMeals: [],
+      plannedMeals: [],
+      recipes: [],
+      shopping: [],
+      mealPlanSummary: null,
+      mealPlanGenerationMeta: null,
+      selectedHistoryDate: '2026-01-01',
+      ...createEmptyDayTargetsState(),
+      ...createEmptyBodyProgressState(),
+      accountOwnerKind: 'user',
+      accountOwnerUserId: 'user-a',
+      bodyProgressOwnerUserId: 'user-a',
+    });
+
+    selectProfiles.mockResolvedValue({
+      data: {
+        id: 'user-a',
+        display_name: 'R22 Account A',
+        avatar_uri: null,
+        goal: 'maintain',
+        restrictions: '',
+        daily_goals: { calories: 2111, protein: 140, carbs: 220, fat: 65 },
+        onboarding_complete: true,
+        height_cm: null,
+        target_weight_kg: null,
+        target_direction: null,
+        updated_at: '2026-01-01T00:00:00.000Z',
+      },
+      error: null,
+    });
+    selectSync.mockResolvedValue({
+      data: {
+        user_id: 'user-a',
+        logged_meals: [{ id: 'old', date: '2026-01-01', slot: 'lunch', name: 'OLD', components: [] }],
+        planned_meals: [],
+        recipes: [],
+        shopping: [],
+        meal_plan_summary: 'old-plan',
+        selected_history_date: '2026-01-01',
+        updated_at: '2026-01-01T00:00:00.000Z',
+      },
+      error: null,
+    });
+
+    const ctx = captureAccountSyncContext('user-a');
+    const result = await syncWithCloud('user-a', ctx!);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.direction).toBe('push');
+    expect(upsertMock).toHaveBeenCalled();
+    const syncCall = upsertMock.mock.calls.find((call) => call[0]?.user_id === 'user-a');
+    expect(syncCall?.[0]?.logged_meals).toEqual([]);
+  });
 });

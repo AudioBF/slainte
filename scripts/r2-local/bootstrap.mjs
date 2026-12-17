@@ -105,13 +105,17 @@ function parseEnvStatus(stdout) {
 }
 
 function isStackHealthy() {
-  const ps = spawnSync('docker', ['ps', '--format', '{{.Names}}'], {
+  const ps = spawnSync('docker', ['ps', '--format', '{{.Names}}\t{{.Ports}}'], {
     encoding: 'utf8',
     shell: true,
     windowsHide: true,
   });
-  const names = ps.stdout || '';
-  return names.includes(DB_CONTAINER) && names.includes('supabase_kong_supabase-r22');
+  const out = ps.stdout || '';
+  // Require host-published API/DB ports — containers without binds are not usable.
+  const hasDb = out.includes(DB_CONTAINER) && /0\.0\.0\.0:\d+->5432/.test(out);
+  const hasKong =
+    out.includes('supabase_kong_supabase-r22') && /0\.0\.0\.0:\d+->8000/.test(out);
+  return hasDb && hasKong;
 }
 
 function applySchemaIfNeeded() {
