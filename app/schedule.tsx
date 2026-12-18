@@ -24,6 +24,8 @@ import {
   weekdayLabel,
   nextDraftAfterStoreScheduleChange,
 } from '../src/features/schedule/scheduleLogic';
+import { profileEntryHref } from '../src/features/navigation';
+import { env } from '../src/lib/env';
 import { useAppStore } from '../src/store/useAppStore';
 import { colors } from '../src/theme/colors';
 import { spacing } from '../src/theme/tokens';
@@ -78,7 +80,7 @@ export default function ScheduleScreen() {
       router.back();
       return;
     }
-    router.replace('/profile');
+    router.replace(profileEntryHref(env.useFitnessNav));
   }
 
   function openCreate() {

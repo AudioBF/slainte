@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { AiBadge } from './AiBadge';
 import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/tokens';
+import { typography } from '../theme/typography';
 
 type Props = {
   calories?: number;
@@ -21,31 +22,61 @@ export function StatPill({ calories, protein, carbs, fat, compact, aiEstimate }:
 
   if (compact) {
     return (
-      <View>
+      <View accessibilityLabel={parts.join(', ')}>
         {aiEstimate ? <AiBadge compact /> : null}
         <Text style={styles.compact}>{parts.join(' · ')}</Text>
       </View>
     );
   }
 
-  const items: { key: string; value: string; color: string }[] = [];
-  if (calories !== undefined) items.push({ key: 'kcal', value: String(calories), color: colors.forest });
-  if (protein !== undefined) items.push({ key: 'p', value: `${protein}g`, color: colors.protein });
-  if (carbs !== undefined) items.push({ key: 'c', value: `${carbs}g`, color: colors.carbs });
-  if (fat !== undefined) items.push({ key: 'g', value: `${fat}g`, color: colors.fat });
+  const items: { key: string; value: string; color: string; a11y: string }[] = [];
+  if (calories !== undefined) {
+    items.push({
+      key: 'kcal',
+      value: String(calories),
+      color: colors.primary,
+      a11y: `${calories} quilocalorias`,
+    });
+  }
+  if (protein !== undefined) {
+    items.push({
+      key: 'p',
+      value: `${protein}g`,
+      color: colors.protein,
+      a11y: `Proteína ${protein} gramas`,
+    });
+  }
+  if (carbs !== undefined) {
+    items.push({
+      key: 'c',
+      value: `${carbs}g`,
+      color: colors.carbs,
+      a11y: `Carboidrato ${carbs} gramas`,
+    });
+  }
+  if (fat !== undefined) {
+    items.push({
+      key: 'g',
+      value: `${fat}g`,
+      color: colors.fat,
+      a11y: `Gordura ${fat} gramas`,
+    });
+  }
 
   return (
-    <View>
+    <View accessibilityLabel={items.map((i) => i.a11y).join(', ')}>
       {aiEstimate ? <AiBadge compact /> : null}
       <View style={styles.row}>
-      {items.map((item) => (
-        <View key={item.key} style={styles.pill}>
-          <Text style={[styles.value, { color: item.color }]}>{item.value}</Text>
-          <Text style={[styles.label, { color: item.color }]}>
-            {item.key === 'kcal' ? 'kcal' : item.key.toUpperCase()}
-          </Text>
-        </View>
-      ))}
+        {items.map((item) => (
+          <View key={item.key} style={styles.pill} accessible={false}>
+            <Text style={[styles.value, typography.numeric, { color: item.color }]}>
+              {item.value}
+            </Text>
+            <Text style={[styles.label, { color: item.color }]}>
+              {item.key === 'kcal' ? 'kcal' : item.key.toUpperCase()}
+            </Text>
+          </View>
+        ))}
       </View>
     </View>
   );
@@ -68,7 +99,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   pill: {
-    backgroundColor: colors.cream,
+    backgroundColor: colors.surfaceSunken,
     borderRadius: radius.sm,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
@@ -81,7 +112,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontFamily: 'Outfit_500Medium',
-    fontSize: 10,
+    fontSize: 12,
     textTransform: 'uppercase',
     marginTop: 1,
   },

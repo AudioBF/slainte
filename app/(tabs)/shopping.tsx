@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../src/components/Button';
@@ -13,12 +14,14 @@ import { ShoppingSectionList, useShoppingListGenerator } from '../../src/feature
 import { SHOPPING_LIST_MESSAGES } from '../../src/constants/ai-messages';
 import { hapticLight, hapticSuccess } from '../../src/lib/haptics';
 import { useToast } from '../../src/components/ToastProvider';
+import { env } from '../../src/lib/env';
 import { useAppStore } from '../../src/store/useAppStore';
 import { colors } from '../../src/theme/colors';
 import { spacing } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 
 export default function ShoppingScreen() {
+  const router = useRouter();
   const { showToast } = useToast();
   const shopping = useAppStore((s) => s.shopping);
   const plannedMeals = useAppStore((s) => s.plannedMeals);
@@ -68,9 +71,22 @@ export default function ShoppingScreen() {
     setAllShoppingChecked(false);
   }
 
+  function handleBackToDiet() {
+    if (typeof router.canGoBack === 'function' && router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace('/diet');
+  }
+
   return (
     <Screen>
-      <ScreenHeader title="Compras" subtitle="Compras da semana a partir do plano" />
+      <ScreenHeader
+        title="Compras"
+        subtitle="Compras da semana a partir do plano"
+        onBack={env.useFitnessNav ? handleBackToDiet : undefined}
+        backLabel="Voltar para Dieta"
+      />
 
       <Card>
         <ProgressBar

@@ -71,14 +71,14 @@ const styles = StyleSheet.create({
   },
   barLabel: {
     fontFamily: 'Outfit_400Regular',
-    fontSize: 11,
+    fontSize: 12,
     color: colors.textMuted,
-    width: 36,
+    width: 40,
   },
   track: {
     flex: 1,
     height: 8,
-    backgroundColor: colors.border,
+    backgroundColor: colors.track,
     borderRadius: 4,
     overflow: 'hidden',
   },
@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_500Medium',
     fontSize: 12,
     color: colors.textMuted,
-    width: 36,
+    width: 40,
     textAlign: 'right',
   },
 });

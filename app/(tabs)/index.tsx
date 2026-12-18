@@ -16,15 +16,21 @@ import { Section, SectionAction } from '../../src/components/Section';
 import { SegmentedControl } from '../../src/components/SegmentedControl';
 import { TrendChart } from '../../src/components/TrendChart';
 import {
+  EnergyCard,
+  NextPlannedMealCard,
   selectPrimaryDailyInsight,
   selectTodayPlanStatus,
   selectWeeklyInsights,
   shouldShowWeekComparison,
   TodayPlanSection,
   WeekDiagnosisCard,
+  WeekStrip,
+  type WeekStripDay,
 } from '../../src/features/home';
 import { SLOT_EMOJI, SLOT_LABELS } from '../../src/constants/meals';
+import { profileEntryHref } from '../../src/features/navigation';
 import { env } from '../../src/lib/env';
+import { getWeekCivilDates } from '../../src/domain/day-targets';
 import {
   formatDateLabel,
   offsetDate,
@@ -44,6 +50,8 @@ import {
   selectWeekNutritionComparison,
 } from '../../src/store/selectors/dayTargets';
 import { useAppStore } from '../../src/store/useAppStore';
+import { useToast } from '../../src/components/ToastProvider';
+import { hapticSuccess } from '../../src/lib/haptics';
 import { colors } from '../../src/theme/colors';
 import { spacing } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
@@ -94,6 +102,7 @@ function dayListSubtitle(input: {
 
 export default function TodayScreen() {
   const router = useRouter();
+  const { showToast } = useToast();
   const profile = useAppStore((s) => s.profile);
   const viewMode = useAppStore((s) => s.viewMode);
   const setViewMode = useAppStore((s) => s.setViewMode);
@@ -107,6 +116,8 @@ export default function TodayScreen() {
   const dailyTargetOverrides = useAppStore((s) => s.dailyTargetOverrides);
 
   const flagOn = env.useDayTargets;
+  const fitnessHome = env.useFitnessNav;
+  const manualEntry = env.useManualMealEntry;
   const displayToday = useMemo(() => selectHomeTodayISO(flagOn), [flagOn]);
   const isToday = selectedHistoryDate === displayToday;
 
@@ -252,6 +263,56 @@ export default function TodayScreen() {
     ? 'Refeições de hoje'
     : `Refeições de ${formatDateLabel(selectedHistoryDate).toLowerCase()}`;
 
+  const weekStripDays: WeekStripDay[] = useMemo(() => {
+    const civilWeek = flagOn ? getWeekCivilDates(displayToday) : null;
+    const dates = civilWeek ?? selectRecentDates(7);
+    return dates.map((dateISO) => {
+      const target = selectEffectiveNutritionTargetForDate({
+        profile,
+        dayTypeTemplates,
+        weeklySchedule,
+        dailyTargetOverrides,
+        dateISO,
+        flagEnabled: flagOn,
+      });
+      const meals = selectMealsForDate(loggedMeals, dateISO);
+      const actual = selectActualForDate(loggedMeals, dateISO);
+      const isFuture = dateISO > displayToday;
+      const status: WeekStripDay['status'] = isFuture
+        ? 'future'
+        : meals.length === 0
+          ? 'no_log'
+          : 'logged';
+      const weekday = new Date(`${dateISO}T12:00:00`).toLocaleDateString('pt-BR', {
+        weekday: 'narrow',
+      });
+      return {
+        dateISO,
+        label: weekday,
+        status,
+        actualCalories: status === 'logged' ? actual.calories : null,
+        targetCalories: target.dailyGoals.calories,
+      };
+    });
+  }, [
+    flagOn,
+    displayToday,
+    profile,
+    dayTypeTemplates,
+    weeklySchedule,
+    dailyTargetOverrides,
+    loggedMeals,
+  ]);
+
+  const weekStripLogged = weekStripDays.filter((d) => d.status === 'logged').length;
+
+  function handleRegisterPlanned(meal: Parameters<typeof logPlannedMeal>[0]) {
+    const ok = logPlannedMeal(meal);
+    if (!ok) return;
+    hapticSuccess();
+    showToast('Refeição do plano registada');
+  }
+
   return (
     <View style={styles.root}>
       <Screen footerSpace={showFab ? 80 + 64 : 0}>
@@ -260,7 +321,7 @@ export default function TodayScreen() {
           title="Hoje"
           displayName={profile.displayName || undefined}
           avatarUri={profile.avatarUri}
-          onAvatarPress={() => router.push('/profile')}
+          onAvatarPress={() => router.push(profileEntryHref(env.useFitnessNav))}
         />
 
         <SegmentedControl
@@ -294,55 +355,140 @@ export default function TodayScreen() {
               </Card>
             ) : null}
 
-            {isToday && dailyInsight ? (
-              <InsightCard
-                insight={dailyInsight}
-                onAction={
-                  dailyInsight.actionRoute
-                    ? () => router.push(dailyInsight.actionRoute!)
-                    : undefined
-                }
-              />
-            ) : null}
+            {fitnessHome ? (
+              <>
+                <EnergyCard
+                  actual={dayActual}
+                  target={dayGoals}
+                  dayTypeLabel={flagOn ? effectiveTarget.label : null}
+                />
 
-            <Card>
-              <CalorieRing current={dayActual.calories} goal={dayGoals.calories} />
-              {flagOn && effectiveTarget.label ? (
-                <Text
-                  style={styles.targetLabel}
-                  accessibilityLabel={effectiveTarget.label}
-                >
-                  {effectiveTarget.label}
-                </Text>
-              ) : null}
-              <View style={styles.macros}>
-                <MacroBar
-                  label="Proteína"
-                  current={dayActual.protein}
-                  goal={dayGoals.protein}
-                  color={colors.protein}
-                />
-                <MacroBar
-                  label="Carboidrato"
-                  current={dayActual.carbs}
-                  goal={dayGoals.carbs}
-                  color={colors.carbs}
-                />
-                <MacroBar
-                  label="Gordura"
-                  current={dayActual.fat}
-                  goal={dayGoals.fat}
-                  color={colors.fat}
-                />
-                <Text style={typography.caption}>
-                  Valores somam o que você registrou hoje.
-                </Text>
-              </View>
-            </Card>
+                {isToday && todayPlanStatus?.nextUnlogged ? (
+                  <NextPlannedMealCard
+                    meal={todayPlanStatus.nextUnlogged}
+                    onRegister={handleRegisterPlanned}
+                    onPhotograph={(meal) =>
+                      router.push({
+                        pathname: '/meal',
+                        params: {
+                          slot: meal.slot,
+                          name: meal.name,
+                          plannedId: meal.id,
+                        },
+                      })
+                    }
+                    onManual={
+                      manualEntry
+                        ? (meal) =>
+                            router.push({
+                              pathname: '/meal-manual',
+                              params: {
+                                slot: meal.slot,
+                                name: meal.name,
+                                plannedId: meal.id,
+                                date: displayToday,
+                              },
+                            })
+                        : undefined
+                    }
+                  />
+                ) : isToday && dailyInsight ? (
+                  <InsightCard
+                    insight={dailyInsight}
+                    onAction={
+                      dailyInsight.actionRoute
+                        ? () => router.push(dailyInsight.actionRoute!)
+                        : undefined
+                    }
+                  />
+                ) : null}
 
-            {todayPlanStatus ? (
-              <TodayPlanSection status={todayPlanStatus} onRegister={logPlannedMeal} />
-            ) : null}
+                {isToday ? (
+                  <View style={styles.quickActions}>
+                    <Button
+                      label="Fotografar"
+                      onPress={() => router.push('/meal')}
+                      variant="secondary"
+                      style={styles.quickBtn}
+                    />
+                    {manualEntry ? (
+                      <Button
+                        label="+ Manual"
+                        onPress={() =>
+                          router.push({
+                            pathname: '/meal-manual',
+                            params: { date: displayToday },
+                          })
+                        }
+                        variant="outline"
+                        style={styles.quickBtn}
+                      />
+                    ) : null}
+                  </View>
+                ) : null}
+
+                <WeekStrip
+                  days={weekStripDays}
+                  loggedCount={weekStripLogged}
+                  onSelectDay={(dateISO) => {
+                    setSelectedHistoryDate(dateISO);
+                    setViewMode('today');
+                  }}
+                />
+              </>
+            ) : (
+              <>
+                {isToday && dailyInsight ? (
+                  <InsightCard
+                    insight={dailyInsight}
+                    onAction={
+                      dailyInsight.actionRoute
+                        ? () => router.push(dailyInsight.actionRoute!)
+                        : undefined
+                    }
+                  />
+                ) : null}
+
+                <Card>
+                  <CalorieRing current={dayActual.calories} goal={dayGoals.calories} />
+                  {flagOn && effectiveTarget.label ? (
+                    <Text
+                      style={styles.targetLabel}
+                      accessibilityLabel={effectiveTarget.label}
+                    >
+                      {effectiveTarget.label}
+                    </Text>
+                  ) : null}
+                  <View style={styles.macros}>
+                    <MacroBar
+                      label="Proteína"
+                      current={dayActual.protein}
+                      goal={dayGoals.protein}
+                      color={colors.protein}
+                    />
+                    <MacroBar
+                      label="Carboidrato"
+                      current={dayActual.carbs}
+                      goal={dayGoals.carbs}
+                      color={colors.carbs}
+                    />
+                    <MacroBar
+                      label="Gordura"
+                      current={dayActual.fat}
+                      goal={dayGoals.fat}
+                      color={colors.fat}
+                    />
+                    <Text style={typography.caption}>
+                      Valores somam o que você registrou hoje.
+                    </Text>
+                  </View>
+                </Card>
+
+                {todayPlanStatus ? (
+                  <TodayPlanSection status={todayPlanStatus} onRegister={logPlannedMeal} />
+                ) : null}
+              </>
+            )}
 
             <Section
               title={mealSectionTitle}
@@ -369,7 +515,7 @@ export default function TodayScreen() {
                     <View key={meal.id} style={!isLast ? styles.listDivider : undefined}>
                       <ListRow
                         icon={SLOT_EMOJI[meal.slot]}
-                        eyebrow={meal.fromPlan ? SLOT_LABELS[meal.slot] : 'Por foto'}
+                        eyebrow={meal.fromPlan ? SLOT_LABELS[meal.slot] : 'Consumido'}
                         title={meal.name}
                         subtitle={`${total.calories} kcal · P ${Math.round(total.protein)}g`}
                         onPress={() => router.push(`/meal-detail/${meal.id}`)}
@@ -539,5 +685,14 @@ const styles = StyleSheet.create({
   pastHint: {
     backgroundColor: colors.cream,
     marginBottom: spacing.md,
+  },
+  quickActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  quickBtn: {
+    flex: 1,
+    paddingVertical: 10,
   },
 });

@@ -6,5 +6,11 @@ export type { SelectPrimaryDailyInsightInput } from './selectPrimaryDailyInsight
 export { selectTodayPlanStatus } from './selectTodayPlanStatus';
 export type { TodayPlanStatus } from './selectTodayPlanStatus';
 export { TodayPlanSection } from './TodayPlanSection';
+export { NextPlannedMealCard } from './NextPlannedMealCard';
+export { WeekStrip } from './WeekStrip';
+export type { WeekStripDay } from './WeekStrip';
+export { EnergyCard } from './EnergyCard';
+export { selectRemainingNutrition } from './remainingNutrition';
+export type { RemainingNutrition } from './remainingNutrition';
 export type { DailyInsight, InsightSeverity } from './types';
 export { selectTodayActual, selectTodayMeals, selectWeekComparison } from '../../store/selectors';

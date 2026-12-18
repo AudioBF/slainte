@@ -38,6 +38,8 @@ export type SeedProfile = {
     carbs: number;
     fat: number;
   };
+  /** Optional synthetic logged meals for history / Evolution tests. */
+  loggedMeals?: unknown[];
 };
 
 export function ensureArtifactsDir() {
@@ -66,7 +68,7 @@ export function createSeedState(profile: SeedProfile = {}) {
         createdAt: now,
         updatedAt: now,
       },
-      loggedMeals: [],
+      loggedMeals: profile.loggedMeals ?? [],
       plannedMeals: [],
       recipes: [],
       shopping: [],

@@ -90,3 +90,50 @@ export function MarketsIcon({ color, size = 24 }: IconProps) {
     </Svg>
   );
 }
+
+/** Evolução — tendência ascendente */
+export function EvolutionIcon({ color, size = 24 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M4 16.5 L9 11.5 L12.5 15 L20 7.5"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path d="M15 7.5 H20 V12.5" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+/** Perfil — silhueta */
+export function ProfileIcon({ color, size = 24 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Circle cx="12" cy="8" r="3.5" stroke={color} strokeWidth="2" />
+      <Path
+        d="M5.5 19.5 C5.5 15.9 8.4 13.5 12 13.5 C15.6 13.5 18.5 15.9 18.5 19.5"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </Svg>
+  );
+}
+
+/** Treino — dumbbell (deep-link / future tab) */
+export function TrainingIcon({ color, size = 24 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M7 9 V15 M17 9 V15 M9 12 H15 M5 10.5 H7 M17 10.5 H19 M5 13.5 H7 M17 13.5 H19"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <Rect x="3" y="9" width="2.5" height="6" rx="0.8" stroke={color} strokeWidth="2" />
+      <Rect x="18.5" y="9" width="2.5" height="6" rx="0.8" stroke={color} strokeWidth="2" />
+    </Svg>
+  );
+}

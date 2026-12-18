@@ -1,5 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { colors } from '../theme/colors';
+import { radius, spacing } from '../theme/tokens';
+import { typography } from '../theme/typography';
 
 type Props = {
   label: string;
@@ -10,17 +12,31 @@ type Props = {
 };
 
 export function MacroBar({ label, current, goal, color, unit = 'g' }: Props) {
-  const progress = Math.min(current / goal, 1);
+  const safeGoal = goal > 0 ? goal : 0;
+  const progress = safeGoal > 0 ? Math.min(current / safeGoal, 1) : 0;
+  const currentRounded = Math.round(current);
+  const a11yLabel = `${label}: ${currentRounded} de ${safeGoal} ${unit}`;
 
   return (
-    <View style={styles.container}>
+    <View
+      style={styles.container}
+      accessibilityRole="progressbar"
+      accessibilityLabel={a11yLabel}
+      accessibilityValue={{
+        min: 0,
+        max: safeGoal || 100,
+        now: Math.min(currentRounded, safeGoal || currentRounded),
+        text: a11yLabel,
+      }}
+    >
       <View style={styles.row}>
         <Text style={styles.label}>{label}</Text>
-        <Text style={styles.values}>
-          {Math.round(current)}/{goal}{unit}
+        <Text style={[styles.values, typography.numeric]}>
+          {currentRounded}/{safeGoal}
+          {unit}
         </Text>
       </View>
-      <View style={styles.track}>
+      <View style={styles.track} importantForAccessibility="no-hide-descendants">
         <View style={[styles.fill, { width: `${progress * 100}%`, backgroundColor: color }]} />
       </View>
     </View>
@@ -29,12 +45,12 @@ export function MacroBar({ label, current, goal, color, unit = 'g' }: Props) {
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 12,
+    marginBottom: spacing.md,
   },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 6,
+    marginBottom: spacing.sm - 2,
   },
   label: {
     fontFamily: 'Outfit_500Medium',
@@ -48,12 +64,12 @@ const styles = StyleSheet.create({
   },
   track: {
     height: 8,
-    backgroundColor: colors.border,
-    borderRadius: 4,
+    backgroundColor: colors.track,
+    borderRadius: radius.sm / 2,
     overflow: 'hidden',
   },
   fill: {
     height: '100%',
-    borderRadius: 4,
+    borderRadius: radius.sm / 2,
   },
 });
