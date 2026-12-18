@@ -6,6 +6,8 @@ export const spacing = {
   xl: 20,
   xxl: 24,
   xxxl: 32,
+  huge: 40,
+  giant: 48,
 } as const;
 
 export const radius = {
@@ -42,4 +44,28 @@ export const elevation = {
 
 export const touch = {
   min: 44,
+  workout: 48,
+} as const;
+
+export const size = {
+  icon: {
+    sm: 16,
+    md: 20,
+    lg: 24,
+    xl: 32,
+  },
+  button: {
+    md: 44,
+    lg: 52,
+  },
+  /** Fallback only — prefer measured `useBottomTabBarHeight()` when available. */
+  tabBarFallback: 64,
+  contentMaxWidth: 520,
+} as const;
+
+export const motion = {
+  fast: 120,
+  base: 200,
+  ring: 500,
+  skeleton: 700,
 } as const;

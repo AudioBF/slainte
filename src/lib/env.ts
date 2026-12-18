@@ -27,6 +27,10 @@
  * EXPO_PUBLIC_USE_BODY_PROGRESS (default OFF — só ON com "true"):
  * - ON: Perfil mostra Evolução corporal e rota /progress.
  * - OFF: UI anterior; dados cloud podem existir sem exposição.
+ *
+ * EXPO_PUBLIC_USE_DARK_THEME (default OFF — só ON com "true"):
+ * - ON: ThemeProvider may follow the OS color scheme (after full migration).
+ * - OFF: always light. Keep OFF until every screen uses themed tokens.
  */
 import { parseBodyProgressFlag } from '../domain/body-progress';
 import { parseDayTargetsFlag } from '../domain/day-targets';
@@ -34,10 +38,12 @@ import {
   isMultiTargetMealPlanEnabled,
   parseMultiTargetMealPlanFlag,
 } from '../domain/meal-plan-targets';
+import { parseDarkThemeFlag } from './parseDarkThemeFlag';
 import { parseMacroConsistencyFlag } from './parseMacroConsistencyFlag';
 
 export { parseBodyProgressFlag } from '../domain/body-progress';
 export { parseMacroConsistencyFlag } from './parseMacroConsistencyFlag';
+export { parseDarkThemeFlag } from './parseDarkThemeFlag';
 export { parseDayTargetsFlag } from '../domain/day-targets';
 export {
   parseMultiTargetMealPlanFlag,
@@ -56,6 +62,7 @@ export const env = {
     process.env.EXPO_PUBLIC_USE_MULTI_TARGET_MEAL_PLAN,
   ),
   useBodyProgress: parseBodyProgressFlag(process.env.EXPO_PUBLIC_USE_BODY_PROGRESS),
+  useDarkTheme: parseDarkThemeFlag(process.env.EXPO_PUBLIC_USE_DARK_THEME),
   supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
   supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '',
   isDev: __DEV__,

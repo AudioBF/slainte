@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../theme/colors';
-import { spacing } from '../theme/tokens';
+import { spacing, touch } from '../theme/tokens';
 import { typography } from '../theme/typography';
 
 type Props = {
@@ -34,7 +34,13 @@ export function SectionAction({
   onPress: () => void;
 }) {
   return (
-    <Pressable onPress={onPress} hitSlop={8} accessibilityRole="button">
+    <Pressable
+      onPress={onPress}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={styles.actionHit}
+    >
       <Text style={styles.action}>{label}</Text>
     </Pressable>
   );
@@ -58,9 +64,13 @@ const styles = StyleSheet.create({
   subtitle: {
     marginTop: 2,
   },
+  actionHit: {
+    minHeight: touch.min,
+    justifyContent: 'center',
+  },
   action: {
     fontFamily: 'Outfit_600SemiBold',
     fontSize: 14,
-    color: colors.orange,
+    color: colors.accent,
   },
 });

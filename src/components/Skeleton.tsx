@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View, ViewStyle } from 'react-native';
 import { colors } from '../theme/colors';
-import { radius, spacing } from '../theme/tokens';
+import { motion, radius, spacing } from '../theme/tokens';
+import { useTheme } from '../theme/ThemeProvider';
 
 type Props = {
   width?: number | `${number}%`;
@@ -16,33 +17,44 @@ export function SkeletonBox({
   style,
   borderRadius = radius.sm,
 }: Props) {
-  const opacity = useRef(new Animated.Value(0.45)).current;
+  const { reduceMotion } = useTheme();
+  const opacity = useRef(new Animated.Value(reduceMotion ? 0.55 : 0.45)).current;
 
   useEffect(() => {
+    if (reduceMotion) {
+      opacity.setValue(0.55);
+      return;
+    }
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(opacity, { toValue: 0.85, duration: 700, useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 0.45, duration: 700, useNativeDriver: true }),
+        Animated.timing(opacity, {
+          toValue: 0.85,
+          duration: motion.skeleton,
+          useNativeDriver: true,
+        }),
+        Animated.timing(opacity, {
+          toValue: 0.45,
+          duration: motion.skeleton,
+          useNativeDriver: true,
+        }),
       ]),
     );
     loop.start();
     return () => loop.stop();
-  }, [opacity]);
+  }, [opacity, reduceMotion]);
 
   return (
     <Animated.View
-      style={[
-        styles.box,
-        { width, height, borderRadius, opacity },
-        style,
-      ]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[styles.box, { width, height, borderRadius, opacity }, style]}
     />
   );
 }
 
 export function SkeletonRow() {
   return (
-    <View style={styles.row}>
+    <View style={styles.row} accessibilityElementsHidden>
       <SkeletonBox width={40} height={40} borderRadius={radius.md} />
       <View style={styles.rowText}>
         <SkeletonBox width="70%" height={14} />
@@ -54,7 +66,7 @@ export function SkeletonRow() {
 
 const styles = StyleSheet.create({
   box: {
-    backgroundColor: colors.border,
+    backgroundColor: colors.track,
   },
   row: {
     flexDirection: 'row',

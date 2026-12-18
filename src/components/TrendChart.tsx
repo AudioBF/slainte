@@ -57,7 +57,7 @@ export function TrendChart({ data, goal }: Props) {
             y1={goalY}
             x2={width - padding.right}
             y2={goalY}
-            stroke={colors.orange}
+            stroke={colors.chartAccent}
             strokeDasharray="4 4"
             strokeWidth={1}
           />
@@ -75,8 +75,8 @@ export function TrendChart({ data, goal }: Props) {
                 width={barW}
                 height={barH}
                 rx={4}
-                fill={colors.sage}
-                opacity={0.35}
+                fill={colors.chartSecondary}
+                opacity={0.4}
               />
               {goalY == null ? (
                 <Line
@@ -84,7 +84,7 @@ export function TrendChart({ data, goal }: Props) {
                   y1={dayGoalY}
                   x2={x + barW}
                   y2={dayGoalY}
-                  stroke={colors.orange}
+                  stroke={colors.chartAccent}
                   strokeDasharray="3 2"
                   strokeWidth={1.5}
                 />
@@ -92,13 +92,13 @@ export function TrendChart({ data, goal }: Props) {
             </Fragment>
           );
         })}
-        <Polyline points={points} fill="none" stroke={colors.forest} strokeWidth={2.5} />
+        <Polyline points={points} fill="none" stroke={colors.primary} strokeWidth={2.5} />
         {DAYS.map((day, i) => (
           <SvgText
             key={day}
             x={padding.left + i * (chartW / Math.max(DAYS.length - 1, 1))}
             y={height - 4}
-            fontSize={10}
+            fontSize={12}
             fill={colors.textMuted}
             textAnchor="middle"
           >

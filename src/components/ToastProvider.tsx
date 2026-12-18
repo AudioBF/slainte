@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     borderWidth: StyleSheet.hairlineWidth,
-    shadowColor: colors.forest,
+    shadowColor: colors.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: Platform.OS === 'web' ? 0.12 : 0.18,
     shadowRadius: 8,
@@ -88,16 +88,16 @@ const styles = StyleSheet.create({
   },
   success: {
     backgroundColor: colors.success,
-    borderColor: colors.forest,
+    borderColor: colors.primary,
   },
   error: {
-    backgroundColor: colors.orange,
-    borderColor: colors.orange,
+    backgroundColor: colors.danger,
+    borderColor: colors.danger,
   },
   message: {
     fontFamily: 'Outfit_500Medium',
     fontSize: 14,
-    color: colors.white,
+    color: colors.onPrimary,
     textAlign: 'center',
   },
 });

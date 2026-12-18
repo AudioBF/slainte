@@ -20,7 +20,7 @@ export function LoadingState({
 
   return (
     <View style={styles.container} accessibilityLiveRegion="polite">
-      <ActivityIndicator color={colors.forest} size="large" />
+      <ActivityIndicator color={colors.primary} size="large" />
       <Text style={[typography.caption, styles.message]}>{display}</Text>
     </View>
   );

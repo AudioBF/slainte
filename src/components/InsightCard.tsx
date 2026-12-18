@@ -12,9 +12,9 @@ type Props = {
 };
 
 const SEVERITY_ACCENT: Record<InsightSeverity, string> = {
-  info: colors.sage,
+  info: colors.info,
   success: colors.success,
-  warning: colors.orange,
+  warning: colors.warning,
 };
 
 export function InsightCard({ insight, onAction }: Props) {
@@ -35,9 +35,9 @@ export function InsightCard({ insight, onAction }: Props) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.cream,
+    backgroundColor: colors.surfaceSunken,
     borderLeftWidth: 4,
-    borderLeftColor: colors.sage,
+    borderLeftColor: colors.info,
   },
   message: {
     marginTop: spacing.xs,

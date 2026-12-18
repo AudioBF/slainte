@@ -2,6 +2,9 @@ import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G } from 'react-native-svg';
 import { colors } from '../theme/colors';
+import { motion } from '../theme/tokens';
+import { useTheme } from '../theme/ThemeProvider';
+import { typography } from '../theme/typography';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -12,39 +15,59 @@ type Props = {
 };
 
 export function CalorieRing({ current, goal, size = 160 }: Props) {
+  const { reduceMotion } = useTheme();
   const stroke = 12;
   const radius = (size - stroke) / 2;
   const center = size / 2;
   const circumference = 2 * Math.PI * radius;
-  const targetProgress = goal > 0 ? Math.min(current / goal, 1) : 0;
-  const anim = useRef(new Animated.Value(0)).current;
+  const safeGoal = goal > 0 ? goal : 0;
+  const targetProgress = safeGoal > 0 ? Math.min(current / safeGoal, 1) : 0;
+  const overTarget = safeGoal > 0 && current > safeGoal;
+  const anim = useRef(new Animated.Value(reduceMotion ? targetProgress : 0)).current;
 
   useEffect(() => {
+    if (reduceMotion) {
+      anim.setValue(targetProgress);
+      return;
+    }
     anim.setValue(0);
-    Animated.timing(anim, {
+    const animation = Animated.timing(anim, {
       toValue: targetProgress,
-      duration: 700,
+      duration: motion.ring,
       useNativeDriver: false,
-    }).start();
-  }, [anim, targetProgress]);
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [anim, targetProgress, reduceMotion]);
 
   const strokeDashoffset = anim.interpolate({
     inputRange: [0, 1],
     outputRange: [circumference, 0],
   });
 
+  const currentRounded = Math.round(current);
+  const a11yLabel = overTarget
+    ? `${currentRounded} de ${safeGoal} calorias consumidas, acima da meta`
+    : `${currentRounded} de ${safeGoal} calorias consumidas`;
+
   return (
     <View
       style={[styles.wrap, { width: size, height: size }]}
       accessibilityRole="progressbar"
-      accessibilityLabel={`${Math.round(current)} de ${goal} calorias consumidas`}
+      accessibilityLabel={a11yLabel}
+      accessibilityValue={{
+        min: 0,
+        max: safeGoal || 100,
+        now: Math.min(currentRounded, safeGoal || currentRounded),
+        text: a11yLabel,
+      }}
     >
       <Svg width={size} height={size}>
         <Circle
           cx={center}
           cy={center}
           r={radius}
-          stroke={colors.border}
+          stroke={colors.track}
           strokeWidth={stroke}
           fill="none"
         />
@@ -53,7 +76,7 @@ export function CalorieRing({ current, goal, size = 160 }: Props) {
             cx={center}
             cy={center}
             r={radius}
-            stroke={colors.forest}
+            stroke={colors.primary}
             strokeWidth={stroke}
             fill="none"
             strokeDasharray={`${circumference} ${circumference}`}
@@ -62,9 +85,9 @@ export function CalorieRing({ current, goal, size = 160 }: Props) {
           />
         </G>
       </Svg>
-      <View style={styles.center} pointerEvents="none">
-        <Text style={styles.value}>{Math.round(current)}</Text>
-        <Text style={styles.label}>de {goal} kcal</Text>
+      <View style={styles.center} pointerEvents="none" importantForAccessibility="no">
+        <Text style={[styles.value, typography.numeric]}>{currentRounded}</Text>
+        <Text style={styles.label}>de {safeGoal} kcal</Text>
       </View>
     </View>
   );
@@ -81,9 +104,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   value: {
-    fontFamily: 'Fraunces_700Bold',
+    fontFamily: 'Outfit_700Bold',
     fontSize: 32,
-    color: colors.forest,
+    color: colors.primary,
   },
   label: {
     fontFamily: 'Outfit_400Regular',

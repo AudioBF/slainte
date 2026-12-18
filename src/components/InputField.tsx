@@ -1,6 +1,6 @@
 import { StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 import { colors } from '../theme/colors';
-import { radius, spacing } from '../theme/tokens';
+import { radius, spacing, touch } from '../theme/tokens';
 import { typography } from '../theme/typography';
 
 type Props = TextInputProps & {
@@ -16,6 +16,7 @@ export function InputField({ label, hint, multiline, style, ...rest }: Props) {
       <TextInput
         placeholderTextColor={colors.textMuted}
         multiline={multiline}
+        accessibilityLabel={rest.accessibilityLabel ?? label}
         style={[styles.input, multiline && styles.textArea, style]}
         {...rest}
       />
@@ -32,13 +33,14 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_400Regular',
     fontSize: 15,
     color: colors.text,
-    backgroundColor: colors.cream,
+    backgroundColor: colors.surfaceSunken,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
     marginTop: spacing.sm,
+    minHeight: touch.min,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
   },
   textArea: {
     minHeight: 88,
