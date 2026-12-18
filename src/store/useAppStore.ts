@@ -17,6 +17,8 @@ import {
   type BodyProgressSyncStatus,
 } from '../domain/body-progress';
 import { DEFAULT_DAILY_GOALS, createDefaultAccount, type UserAccount } from '../features/profile/types';
+import { buildManualLoggedMeal } from '../features/meals/buildManualLoggedMeal';
+import type { ParsedManualMeal } from '../features/meals/parseManualMealInput';
 import { APP } from '../constants/app';
 import { createId } from '../lib/id';
 import { roundMacro, roundMealComponent } from '../lib/macros';
@@ -92,6 +94,9 @@ type AppState = PersistedSlice & {
     options?: { plannedMealId?: string },
   ) => void;
   logPlannedMeal: (meal: PlannedMeal) => boolean;
+  logManualMeal: (
+    input: ParsedManualMeal & { plannedMealId?: string },
+  ) => { ok: true; mealId: string } | { ok: false; reason: 'duplicate_planned' | 'invalid' };
   updateLoggedMeal: (id: string, patch: Partial<Pick<LoggedMeal, 'name' | 'slot'>>) => void;
   removeLoggedMeal: (id: string) => void;
   updateLoggedComponent: (mealId: string, componentId: string, patch: Partial<MealComponent>) => void;
@@ -450,6 +455,39 @@ export const useAppStore = create<AppState>()(
           profile: { ...s.profile, updatedAt: new Date().toISOString() },
         }));
         return true;
+      },
+
+      logManualMeal: (input) => {
+        if (
+          !input?.name ||
+          !Number.isFinite(input.calories) ||
+          !Number.isFinite(input.protein) ||
+          !Number.isFinite(input.carbs) ||
+          !Number.isFinite(input.fat) ||
+          input.calories < 0 ||
+          input.protein < 0 ||
+          input.carbs < 0 ||
+          input.fat < 0
+        ) {
+          return { ok: false, reason: 'invalid' };
+        }
+        const { loggedMeals } = get();
+        if (
+          input.plannedMealId &&
+          loggedMeals.some(
+            (m) => m.date === input.date && m.plannedMealId === input.plannedMealId,
+          )
+        ) {
+          return { ok: false, reason: 'duplicate_planned' };
+        }
+        const meal = buildManualLoggedMeal(input);
+        set((s) => ({
+          loggedMeals: [...s.loggedMeals, meal],
+          selectedHistoryDate: input.date,
+          viewMode: 'today',
+          profile: { ...s.profile, updatedAt: new Date().toISOString() },
+        }));
+        return { ok: true, mealId: meal.id };
       },
 
       updateLoggedMeal: (id, patch) =>

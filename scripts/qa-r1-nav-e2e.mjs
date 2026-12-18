@@ -65,6 +65,7 @@ function baseEnv(fitnessNav) {
     EXPO_PUBLIC_USE_BODY_PROGRESS: '',
     EXPO_PUBLIC_USE_DARK_THEME: '',
     EXPO_PUBLIC_USE_FITNESS_NAV: fitnessNav ? 'true' : '',
+    EXPO_PUBLIC_USE_MANUAL_MEAL_ENTRY: '',
   };
 }
 

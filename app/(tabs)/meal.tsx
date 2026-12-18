@@ -73,6 +73,11 @@ export default function MealScreen() {
   const [mimeType, setMimeType] = useState('image/jpeg');
   const [slot, setSlot] = useState<MealSlot>(initialSlot);
   const [newItemName, setNewItemName] = useState('');
+  const [forgotCalories, setForgotCalories] = useState('');
+  const [forgotProtein, setForgotProtein] = useState('');
+  const [forgotCarbs, setForgotCarbs] = useState('');
+  const [forgotFat, setForgotFat] = useState('');
+  const [forgotError, setForgotError] = useState<string | null>(null);
 
   useEffect(() => {
     if (isMealSlot(params.slot)) setSlot(params.slot);
@@ -138,17 +143,48 @@ export default function MealScreen() {
   }
 
   function handleAddItem() {
-    if (!newItemName.trim()) return;
+    if (!env.useManualMealEntry) return;
+    if (!newItemName.trim()) {
+      setForgotError('Informe o nome do item');
+      return;
+    }
+    const parsed = {
+      calories: forgotCalories.trim(),
+      protein: forgotProtein.trim(),
+      carbs: forgotCarbs.trim(),
+      fat: forgotFat.trim(),
+    };
+    if (!parsed.calories || !parsed.protein || !parsed.carbs || !parsed.fat) {
+      setForgotError('Preencha kcal, proteína, carboidratos e gordura (use 0 se for zero)');
+      return;
+    }
+    const toNum = (raw: string) => {
+      const n = Number(raw.replace(',', '.'));
+      return Number.isFinite(n) ? n : NaN;
+    };
+    const calories = toNum(parsed.calories);
+    const protein = toNum(parsed.protein);
+    const carbs = toNum(parsed.carbs);
+    const fat = toNum(parsed.fat);
+    if ([calories, protein, carbs, fat].some((n) => !Number.isFinite(n) || n < 0)) {
+      setForgotError('Valores devem ser números finitos ≥ 0');
+      return;
+    }
     addPhotoComponent({
       id: createId('comp'),
       name: newItemName.trim(),
-      weightGrams: 50,
-      calories: 40,
-      protein: 2,
-      carbs: 5,
-      fat: 1,
+      weightGrams: 0,
+      calories,
+      protein,
+      carbs,
+      fat,
     });
     setNewItemName('');
+    setForgotCalories('');
+    setForgotProtein('');
+    setForgotCarbs('');
+    setForgotFat('');
+    setForgotError(null);
   }
 
   function handleConfirm() {
@@ -204,6 +240,29 @@ export default function MealScreen() {
 
         {!photoDraft ? (
           <>
+            {env.useManualMealEntry && !imageUri ? (
+              <Card>
+                <Text style={typography.subtitle}>Como registar?</Text>
+                <Text style={[typography.caption, { marginBottom: spacing.sm }]}>
+                  Foto com IA ou valores manuais — sem macros inventados.
+                </Text>
+                <Button
+                  label="Registo manual"
+                  variant="outline"
+                  onPress={() =>
+                    router.push({
+                      pathname: '/meal-manual',
+                      params: {
+                        slot,
+                        name: plannedName,
+                        plannedId,
+                      },
+                    })
+                  }
+                />
+              </Card>
+            ) : null}
+
             <Section title="Tipo de refeição" subtitle="Selecione antes de analisar">
               <ChipGroup options={SLOT_OPTIONS} value={slot} onChange={setSlot} />
             </Section>
@@ -283,19 +342,74 @@ export default function MealScreen() {
               </Card>
             ))}
 
-            <Card>
-              <Text style={typography.subtitle}>Adicionar item esquecido</Text>
-              <View style={styles.addRow}>
-                <TextInput
-                  style={styles.addInput}
-                  placeholder="Ex: cebola caramelizada"
-                  placeholderTextColor={colors.textMuted}
-                  value={newItemName}
-                  onChangeText={setNewItemName}
-                />
-                <Button label="+" onPress={handleAddItem} style={styles.addBtn} />
-              </View>
-            </Card>
+            {env.useManualMealEntry ? (
+              <Card>
+                <Text style={typography.subtitle}>Adicionar item esquecido</Text>
+                <Text style={[typography.caption, { marginBottom: spacing.sm }]}>
+                  Informe os valores reais — não inventamos macros.
+                </Text>
+                <View style={styles.addRow}>
+                  <TextInput
+                    style={styles.addInput}
+                    placeholder="Ex: cebola caramelizada"
+                    placeholderTextColor={colors.textMuted}
+                    value={newItemName}
+                    onChangeText={setNewItemName}
+                    accessibilityLabel="Nome do item esquecido"
+                  />
+                </View>
+                <View style={styles.forgotMacros}>
+                  <TextInput
+                    style={styles.forgotInput}
+                    placeholder="kcal"
+                    placeholderTextColor={colors.textMuted}
+                    keyboardType="decimal-pad"
+                    value={forgotCalories}
+                    onChangeText={setForgotCalories}
+                    accessibilityLabel="Calorias do item"
+                  />
+                  <TextInput
+                    style={styles.forgotInput}
+                    placeholder="P g"
+                    placeholderTextColor={colors.textMuted}
+                    keyboardType="decimal-pad"
+                    value={forgotProtein}
+                    onChangeText={setForgotProtein}
+                    accessibilityLabel="Proteína do item"
+                  />
+                  <TextInput
+                    style={styles.forgotInput}
+                    placeholder="C g"
+                    placeholderTextColor={colors.textMuted}
+                    keyboardType="decimal-pad"
+                    value={forgotCarbs}
+                    onChangeText={setForgotCarbs}
+                    accessibilityLabel="Carboidratos do item"
+                  />
+                  <TextInput
+                    style={styles.forgotInput}
+                    placeholder="G g"
+                    placeholderTextColor={colors.textMuted}
+                    keyboardType="decimal-pad"
+                    value={forgotFat}
+                    onChangeText={setForgotFat}
+                    accessibilityLabel="Gordura do item"
+                  />
+                </View>
+                {forgotError ? (
+                  <Text style={[typography.caption, styles.error]}>{forgotError}</Text>
+                ) : null}
+                <Button label="Adicionar item" onPress={handleAddItem} style={{ marginTop: spacing.sm }} />
+              </Card>
+            ) : (
+              <Card>
+                <Text style={typography.subtitle}>Item esquecido</Text>
+                <Text style={typography.caption}>
+                  O atalho que inventava macros fixos foi removido. Ative o registo manual
+                  ou edite a refeição depois de guardar.
+                </Text>
+              </Card>
+            )}
 
             {totals && (
               <Card style={styles.totalCard}>
@@ -423,6 +537,27 @@ const styles = StyleSheet.create({
   addBtn: {
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
+  },
+  forgotMacros: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  forgotInput: {
+    flexGrow: 1,
+    flexBasis: '22%',
+    minWidth: 64,
+    fontFamily: 'Outfit_400Regular',
+    fontSize: 14,
+    backgroundColor: colors.cream,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
+    color: colors.text,
+    borderWidth: 1,
+    borderColor: colors.border,
+    textAlign: 'center',
   },
   totalCard: {
     backgroundColor: colors.cream,

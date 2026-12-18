@@ -36,6 +36,12 @@
  * - ON: abas Hoje / Dieta / Evolução / Perfil; meal/shopping/markets ocultos;
  *       /profile → /me; Treino permanece oculto até o Workout Engine.
  * - OFF: navegação legada (5 abas). Não ativa dark mode, body progress ou Treino.
+ *
+ * EXPO_PUBLIC_USE_MANUAL_MEAL_ENTRY (default OFF — só ON com "true"):
+ * - ON: registo manual de refeição (nome + kcal/P/C/F) e formulário honesto
+ *       para “item esquecido” após foto.
+ * - OFF: UI de registo manual oculta; “item esquecido” com macros fabricados
+ *       permanece desativado (nunca inventa 40 kcal / P2 C5 F1).
  */
 import { parseBodyProgressFlag } from '../domain/body-progress';
 import { parseDayTargetsFlag } from '../domain/day-targets';
@@ -46,11 +52,13 @@ import {
 import { parseDarkThemeFlag } from './parseDarkThemeFlag';
 import { parseFitnessNavFlag } from './parseFitnessNavFlag';
 import { parseMacroConsistencyFlag } from './parseMacroConsistencyFlag';
+import { parseManualMealEntryFlag } from './parseManualMealEntryFlag';
 
 export { parseBodyProgressFlag } from '../domain/body-progress';
 export { parseMacroConsistencyFlag } from './parseMacroConsistencyFlag';
 export { parseDarkThemeFlag } from './parseDarkThemeFlag';
 export { parseFitnessNavFlag } from './parseFitnessNavFlag';
+export { parseManualMealEntryFlag } from './parseManualMealEntryFlag';
 export { parseDayTargetsFlag } from '../domain/day-targets';
 export {
   parseMultiTargetMealPlanFlag,
@@ -71,6 +79,9 @@ export const env = {
   useBodyProgress: parseBodyProgressFlag(process.env.EXPO_PUBLIC_USE_BODY_PROGRESS),
   useDarkTheme: parseDarkThemeFlag(process.env.EXPO_PUBLIC_USE_DARK_THEME),
   useFitnessNav: parseFitnessNavFlag(process.env.EXPO_PUBLIC_USE_FITNESS_NAV),
+  useManualMealEntry: parseManualMealEntryFlag(
+    process.env.EXPO_PUBLIC_USE_MANUAL_MEAL_ENTRY,
+  ),
   supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
   supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '',
   isDev: __DEV__,
