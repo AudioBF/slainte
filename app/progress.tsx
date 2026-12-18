@@ -31,6 +31,7 @@ import {
   isAccountSyncContextValid,
   useAuth,
 } from '../src/features/auth';
+import { bodyProgressOffHref, profileEntryHref } from '../src/features/navigation';
 import { env } from '../src/lib/env';
 import { createUuid } from '../src/lib/id';
 import { deleteBodyProgressEntry, upsertBodyProgressEntry } from '../src/services/supabase/bodyProgress';
@@ -82,7 +83,7 @@ export default function ProgressScreen() {
     : null;
 
   if (!env.useBodyProgress) {
-    return <Redirect href="/profile" />;
+    return <Redirect href={bodyProgressOffHref(env.useFitnessNav)} />;
   }
 
   function handleBack() {
@@ -90,7 +91,7 @@ export default function ProgressScreen() {
       router.back();
       return;
     }
-    router.replace('/profile');
+    router.replace(profileEntryHref(env.useFitnessNav));
   }
 
   async function persistEntry(entry: BodyProgressEntry, mode: 'add' | 'update') {

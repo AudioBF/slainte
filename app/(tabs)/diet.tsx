@@ -11,7 +11,7 @@ import { GoalChangeConfirmModal } from '../../src/components/GoalChangeConfirmMo
 import { InputField } from '../../src/components/InputField';
 import { Screen } from '../../src/components/Screen';
 import { ScreenHeader } from '../../src/components/ScreenHeader';
-import { Section } from '../../src/components/Section';
+import { Section, SectionAction } from '../../src/components/Section';
 import { StatPill } from '../../src/components/StatPill';
 import { MEAL_PLAN_MESSAGES, RECIPE_MESSAGES } from '../../src/constants/ai-messages';
 import { useMealPlanGenerator, useRecipeGenerator } from '../../src/features/diet';
@@ -160,6 +160,33 @@ export default function DietScreen() {
   return (
     <Screen>
       <ScreenHeader title="Dieta" subtitle="Planeje a semana — receitas quando você quiser" />
+
+      {env.useFitnessNav ? (
+        <Section
+          title="Atalhos"
+          subtitle="Registo e lista de compras (fora da barra principal)"
+          action={
+            <SectionAction label="Compras" onPress={() => router.push('/shopping')} />
+          }
+        >
+          <Card flat>
+            <View style={styles.shortcutRow}>
+              <Button
+                label="Fotografar refeição"
+                variant="secondary"
+                onPress={() => router.push('/meal')}
+                style={styles.shortcutBtn}
+              />
+              <Button
+                label="Lista de compras"
+                variant="outline"
+                onPress={() => router.push('/shopping')}
+                style={styles.shortcutBtn}
+              />
+            </View>
+          </Card>
+        </Section>
+      ) : null}
 
       <Section
         title={hasPlan ? 'Gerar novo plano' : 'Seu plano semanal'}
@@ -355,6 +382,12 @@ export default function DietScreen() {
 }
 
 const styles = StyleSheet.create({
+  shortcutRow: {
+    gap: spacing.sm,
+  },
+  shortcutBtn: {
+    alignSelf: 'stretch',
+  },
   summaryCard: {
     backgroundColor: colors.cream,
   },

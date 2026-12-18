@@ -30,6 +30,7 @@ import { useMealAnalysis } from '../../src/features/meal';
 import { hapticSuccess } from '../../src/lib/haptics';
 import { createId } from '../../src/lib/id';
 import { useToast } from '../../src/components/ToastProvider';
+import { env } from '../../src/lib/env';
 import { useAppStore } from '../../src/store/useAppStore';
 import { colors } from '../../src/theme/colors';
 import { radius, spacing } from '../../src/theme/tokens';
@@ -178,6 +179,18 @@ export default function MealScreen() {
         <ScreenHeader
           title="Refeição"
           subtitle="Fotografe o prato — a IA estima calorias e macros"
+          onBack={
+            env.useFitnessNav
+              ? () => {
+                  if (typeof router.canGoBack === 'function' && router.canGoBack()) {
+                    router.back();
+                    return;
+                  }
+                  router.replace('/diet');
+                }
+              : undefined
+          }
+          backLabel="Voltar"
         />
 
         <StepIndicator steps={MEAL_STEPS} currentIndex={stepIndex} />

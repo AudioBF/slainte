@@ -31,6 +31,11 @@
  * EXPO_PUBLIC_USE_DARK_THEME (default OFF — só ON com "true"):
  * - ON: ThemeProvider may follow the OS color scheme (after full migration).
  * - OFF: always light. Keep OFF until every screen uses themed tokens.
+ *
+ * EXPO_PUBLIC_USE_FITNESS_NAV (default OFF — só ON com "true"):
+ * - ON: abas Hoje / Dieta / Evolução / Perfil; meal/shopping/markets ocultos;
+ *       /profile → /me; Treino permanece oculto até o Workout Engine.
+ * - OFF: navegação legada (5 abas). Não ativa dark mode, body progress ou Treino.
  */
 import { parseBodyProgressFlag } from '../domain/body-progress';
 import { parseDayTargetsFlag } from '../domain/day-targets';
@@ -39,11 +44,13 @@ import {
   parseMultiTargetMealPlanFlag,
 } from '../domain/meal-plan-targets';
 import { parseDarkThemeFlag } from './parseDarkThemeFlag';
+import { parseFitnessNavFlag } from './parseFitnessNavFlag';
 import { parseMacroConsistencyFlag } from './parseMacroConsistencyFlag';
 
 export { parseBodyProgressFlag } from '../domain/body-progress';
 export { parseMacroConsistencyFlag } from './parseMacroConsistencyFlag';
 export { parseDarkThemeFlag } from './parseDarkThemeFlag';
+export { parseFitnessNavFlag } from './parseFitnessNavFlag';
 export { parseDayTargetsFlag } from '../domain/day-targets';
 export {
   parseMultiTargetMealPlanFlag,
@@ -63,6 +70,7 @@ export const env = {
   ),
   useBodyProgress: parseBodyProgressFlag(process.env.EXPO_PUBLIC_USE_BODY_PROGRESS),
   useDarkTheme: parseDarkThemeFlag(process.env.EXPO_PUBLIC_USE_DARK_THEME),
+  useFitnessNav: parseFitnessNavFlag(process.env.EXPO_PUBLIC_USE_FITNESS_NAV),
   supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
   supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '',
   isDev: __DEV__,

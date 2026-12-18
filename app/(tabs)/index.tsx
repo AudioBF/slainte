@@ -24,6 +24,7 @@ import {
   WeekDiagnosisCard,
 } from '../../src/features/home';
 import { SLOT_EMOJI, SLOT_LABELS } from '../../src/constants/meals';
+import { profileEntryHref } from '../../src/features/navigation';
 import { env } from '../../src/lib/env';
 import {
   formatDateLabel,
@@ -260,7 +261,7 @@ export default function TodayScreen() {
           title="Hoje"
           displayName={profile.displayName || undefined}
           avatarUri={profile.avatarUri}
-          onAvatarPress={() => router.push('/profile')}
+          onAvatarPress={() => router.push(profileEntryHref(env.useFitnessNav))}
         />
 
         <SegmentedControl

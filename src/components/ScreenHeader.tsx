@@ -14,6 +14,9 @@ type Props = {
   displayName?: string;
   avatarUri?: string | null;
   onAvatarPress?: () => void;
+  /** Optional back control (fitness-nav secondary screens). */
+  onBack?: () => void;
+  backLabel?: string;
   right?: ReactNode;
 };
 
@@ -31,6 +34,8 @@ export function ScreenHeader({
   displayName,
   avatarUri,
   onAvatarPress,
+  onBack,
+  backLabel = 'Voltar',
   right,
 }: Props) {
   const name = displayName?.trim();
@@ -38,9 +43,21 @@ export function ScreenHeader({
 
   return (
     <View style={styles.banner} accessibilityRole="header">
-      <View style={styles.logoWrap}>
-        <LogoIcon size={40} variant="dark" />
-      </View>
+      {onBack ? (
+        <Pressable
+          onPress={onBack}
+          accessibilityRole="button"
+          accessibilityLabel={backLabel}
+          hitSlop={8}
+          style={styles.backBtn}
+        >
+          <Text style={styles.backChevron}>‹</Text>
+        </Pressable>
+      ) : (
+        <View style={styles.logoWrap}>
+          <LogoIcon size={40} variant="dark" />
+        </View>
+      )}
       <View style={styles.textBlock}>
         {home ? (
           <Text style={styles.greeting} numberOfLines={1}>
@@ -87,6 +104,20 @@ const styles = StyleSheet.create({
   },
   logoWrap: {
     flexShrink: 0,
+  },
+  backBtn: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  backChevron: {
+    fontFamily: 'Outfit_600SemiBold',
+    fontSize: 32,
+    lineHeight: 36,
+    color: colors.textOnDark,
+    marginTop: -2,
   },
   textBlock: {
     flex: 1,
