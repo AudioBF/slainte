@@ -58,11 +58,15 @@ const MACRO_FIELDS: {
   { key: 'fat', label: 'Gordura', a11yLabel: 'Gordura', unit: 'g', color: colors.fat },
 ];
 
-const MORE_OPTIONS = [
+const SETTINGS_OPTIONS = [
   { key: 'onboarding', label: 'Rever introdução' },
   { key: 'privacy', label: 'Privacidade e dados' },
-  { key: 'back', label: 'Voltar' },
 ] as const;
+
+type ProfileScreenProps = {
+  /** `tab` = /me (fitness nav); `modal` = legacy /profile. */
+  variant?: 'modal' | 'tab';
+};
 
 const SAVED_FEEDBACK_MS = 2500;
 const PREVIEW_FRAME = 240;
@@ -178,7 +182,7 @@ async function exportCroppedAvatarUri(
   });
 }
 
-export function ProfileScreen() {
+export function ProfileScreen({ variant = 'modal' }: ProfileScreenProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { isSignedIn, user, configured } = useAuth();
@@ -186,6 +190,7 @@ export function ProfileScreen() {
   const lastSyncedAt = useAppStore((s) => s.lastSyncedAt);
   const updateProfile = useAppStore((s) => s.updateProfile);
   const resetOnboarding = useAppStore((s) => s.resetOnboarding);
+  const isTab = variant === 'tab';
 
   const [name, setName] = useState(profile.displayName);
   const [goal, setGoal] = useState<ProfileGoal>(profile.goal);
@@ -416,18 +421,20 @@ export function ProfileScreen() {
     router.replace('/(tabs)');
   }
 
-  function handleMoreOption(key: (typeof MORE_OPTIONS)[number]['key']) {
+  function handleSettingsOption(key: (typeof SETTINGS_OPTIONS)[number]['key']) {
     if (key === 'onboarding') handleRedoOnboarding();
-    else if (key === 'privacy') router.push('/privacy');
-    else handleReturnHome();
+    else router.push('/privacy');
   }
 
   return (
     <View style={styles.root}>
       <Screen>
-        <ScreenHeader title="Perfil" subtitle="Seus dados e metas" />
+        <ScreenHeader
+          title="Perfil"
+          subtitle={isTab ? 'Conta, metas e preferências' : 'Seus dados e metas'}
+        />
 
-        <Section title="Identidade">
+        <Section title="Conta" subtitle="Identidade e autenticação">
           <Card flat style={styles.profileCard}>
             <View style={styles.avatarRow}>
               <Avatar
@@ -461,9 +468,55 @@ export function ProfileScreen() {
               placeholder="Seu nome"
             />
           </Card>
+
+          <Card flat style={styles.profileCard}>
+            {!configured ? (
+              <Text style={typography.caption}>
+                Supabase não configurado — dados ficam só neste dispositivo.
+              </Text>
+            ) : isSignedIn ? (
+              <>
+                <Text style={typography.subtitle}>{user?.email}</Text>
+                <Text style={[typography.caption, styles.cloudHint]}>
+                  {lastSyncedAt
+                    ? `Sync: ${new Date(lastSyncedAt).toLocaleString('pt-BR')}`
+                    : 'Aguardando primeira sincronização...'}
+                </Text>
+                <View style={styles.inlineActions}>
+                  <Pressable
+                    onPress={() => router.push('/account')}
+                    style={styles.inlineActionRow}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.inlineActionLabel}>Gerenciar conta</Text>
+                    <Text style={styles.optionChevron}>›</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => signOut()}
+                    style={[styles.inlineActionRow, styles.inlineActionRowLast]}
+                    accessibilityRole="button"
+                  >
+                    <Text style={[styles.inlineActionLabel, styles.signOutLabel]}>Sair</Text>
+                    <Text style={styles.optionChevron}>›</Text>
+                  </Pressable>
+                </View>
+              </>
+            ) : (
+              <>
+                <Text style={typography.caption}>
+                  Entre para sincronizar cardápio, refeições e lista entre dispositivos.
+                </Text>
+                <Button
+                  label="Entrar / Criar conta"
+                  onPress={() => router.push('/account')}
+                  style={{ marginTop: spacing.md }}
+                />
+              </>
+            )}
+          </Card>
         </Section>
 
-        <Section title="Objetivo e metas">
+        <Section title="Metas nutricionais" subtitle="Objetivo e alvos diários">
           <Card flat style={styles.profileCard}>
             <Text style={typography.label}>Objetivo</Text>
             <GoalPicker
@@ -548,7 +601,9 @@ export function ProfileScreen() {
               <Text style={styles.defaultsLinkText}>Aplicar metas padrão do objetivo</Text>
             </Pressable>
           </Card>
+        </Section>
 
+        <Section title="Rotina semanal" subtitle="Tipos de dia e agenda">
           <Pressable
             onPress={() => router.push('/schedule')}
             style={styles.scheduleLink}
@@ -558,7 +613,7 @@ export function ProfileScreen() {
             <View style={styles.scheduleLinkTextWrap}>
               <Text style={styles.scheduleLinkTitle}>Agenda e tipos de dia</Text>
               <Text style={styles.scheduleLinkBody}>
-                Configure metas diferentes para cada tipo de rotina.
+                Templates, agenda semanal e exceções por data.
               </Text>
             </View>
             <Text style={styles.scheduleLinkChevron}>›</Text>
@@ -567,7 +622,7 @@ export function ProfileScreen() {
 
         {env.useBodyProgress ? <BodyProfileSection /> : null}
 
-        <Section title="Preferências alimentares">
+        <Section title="Preferências" subtitle="Restrições alimentares">
           <Card flat style={styles.profileCard}>
             <InputField
               label="Restrições e preferências"
@@ -583,77 +638,46 @@ export function ProfileScreen() {
           </Card>
         </Section>
 
-        <Section title="Conta e nuvem">
-          <Card flat style={styles.profileCard}>
-            {!configured ? (
-              <Text style={typography.caption}>
-                Supabase não configurado — dados ficam só neste dispositivo.
-              </Text>
-            ) : isSignedIn ? (
-              <>
-                <Text style={typography.subtitle}>{user?.email}</Text>
-                <Text style={[typography.caption, styles.cloudHint]}>
-                  {lastSyncedAt
-                    ? `Sync: ${new Date(lastSyncedAt).toLocaleString('pt-BR')}`
-                    : 'Aguardando primeira sincronização...'}
-                </Text>
-                <View style={styles.inlineActions}>
-                  <Pressable
-                    onPress={() => router.push('/account')}
-                    style={styles.inlineActionRow}
-                    accessibilityRole="button"
-                  >
-                    <Text style={styles.inlineActionLabel}>Gerenciar conta</Text>
-                    <Text style={styles.optionChevron}>›</Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => signOut()}
-                    style={[styles.inlineActionRow, styles.inlineActionRowLast]}
-                    accessibilityRole="button"
-                  >
-                    <Text style={[styles.inlineActionLabel, styles.signOutLabel]}>Sair</Text>
-                    <Text style={styles.optionChevron}>›</Text>
-                  </Pressable>
-                </View>
-              </>
-            ) : (
-              <>
-                <Text style={typography.caption}>
-                  Entre para sincronizar cardápio, refeições e lista entre dispositivos.
-                </Text>
-                <Button
-                  label="Entrar / Criar conta"
-                  onPress={() => router.push('/account')}
-                  style={{ marginTop: spacing.md }}
-                />
-              </>
-            )}
-          </Card>
-        </Section>
-
-        <Section title="Mais opções">
+        <Section title="Privacidade e aplicação">
           <Card flat style={styles.optionsCard}>
-            {MORE_OPTIONS.map((opt, index) => (
+            {SETTINGS_OPTIONS.map((opt, index) => (
               <Pressable
                 key={opt.key}
-                onPress={() => handleMoreOption(opt.key)}
+                onPress={() => handleSettingsOption(opt.key)}
                 style={[
                   styles.optionRow,
-                  index < MORE_OPTIONS.length - 1 && styles.optionRowBorder,
+                  (index < SETTINGS_OPTIONS.length - 1 || !isTab) && styles.optionRowBorder,
                 ]}
                 accessibilityRole="button"
-                accessibilityLabel={opt.key === 'back' ? 'Voltar para Hoje' : opt.label}
+                accessibilityLabel={opt.label}
               >
                 <Text style={styles.optionLabel}>{opt.label}</Text>
                 <Text style={styles.optionChevron}>›</Text>
               </Pressable>
             ))}
+            {!isTab ? (
+              <Pressable
+                onPress={handleReturnHome}
+                style={styles.optionRow}
+                accessibilityRole="button"
+                accessibilityLabel="Voltar para Hoje"
+              >
+                <Text style={styles.optionLabel}>Voltar</Text>
+                <Text style={styles.optionChevron}>›</Text>
+              </Pressable>
+            ) : null}
           </Card>
         </Section>
       </Screen>
 
       <View
-        style={[styles.saveBar, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}
+        style={[
+          styles.saveBar,
+          {
+            paddingBottom:
+              Math.max(insets.bottom, spacing.md) + (isTab ? 64 : 0),
+          },
+        ]}
         pointerEvents="box-none"
       >
         <Button

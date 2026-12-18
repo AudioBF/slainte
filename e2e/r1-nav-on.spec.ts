@@ -42,11 +42,16 @@ test.describe('R1.2 — fitness nav ON', () => {
     await expect(page.getByRole('tab', { name: 'Dieta' })).toHaveAttribute('aria-selected', 'true');
 
     await openTab(page, 'Evolução');
+    await expect(page.getByRole('radio', { name: 'Nutrição' })).toBeVisible();
+    await expect(page.getByText(/Sem registos nesta semana|Últimos 7 dias/i).first()).toBeVisible();
+    await page.getByRole('radio', { name: 'Corpo' }).click();
     await expect(page.getByText('Ainda não disponível').first()).toBeVisible();
     await expect(page.getByText(/nenhum dado fabricado/i).first()).toBeVisible();
 
     await openTab(page, 'Perfil');
     await expect(page.getByRole('heading', { name: /Perfil/i })).toBeVisible();
+    await expect(page.getByText('Conta').first()).toBeVisible();
+    await expect(page.getByText('Metas nutricionais').first()).toBeVisible();
 
     await page.goto('/profile', { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('tab', { name: 'Perfil' })).toBeVisible({ timeout: 15_000 });

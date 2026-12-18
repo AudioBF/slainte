@@ -10,5 +10,5 @@ export default function MeTab() {
   if (!env.useFitnessNav) {
     return <Redirect href="/profile" />;
   }
-  return <ProfileScreen />;
+  return <ProfileScreen variant="tab" />;
 }

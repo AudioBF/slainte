@@ -11,5 +11,5 @@ export default function ProfileRoute() {
   if (env.useFitnessNav) {
     return <Redirect href="/me" />;
   }
-  return <ProfileScreen />;
+  return <ProfileScreen variant="modal" />;
 }
